@@ -124,18 +124,6 @@ public partial class GameProfileItemViewModel
     public int LibraryAddonCount => CountEnabledContentTypes("addon", "skin", "languagepack");
 
     /// <summary>
-    /// Gets the number of enabled content entries other than engine, mods, patches and add-ons.
-    /// </summary>
-    public int LibraryOtherContentCount
-    {
-        get
-        {
-            var ids = LibraryProfile.EnabledContentIds ?? [];
-            return ids.Count(id => IsOtherContentType(GetEnabledContentType(id)));
-        }
-    }
-
-    /// <summary>
     /// Gets the local date the profile was last launched, or an empty string when it was never played.
     /// </summary>
     public string LibraryLastPlayed => LastPlayedAt is { } lastPlayed
@@ -217,7 +205,6 @@ public partial class GameProfileItemViewModel
         OnPropertyChanged(nameof(LibraryProfile));
         OnPropertyChanged(nameof(LibraryModCount));
         OnPropertyChanged(nameof(LibraryAddonCount));
-        OnPropertyChanged(nameof(LibraryOtherContentCount));
         OnPropertyChanged(nameof(LibraryDescription));
     }
 
@@ -256,9 +243,6 @@ public partial class GameProfileItemViewModel
         return segments.Length >= 4 ? segments[3] : string.Empty;
     }
 
-    private static bool IsOtherContentType(string contentType) =>
-        contentType is not ("gameclient" or "gameinstallation" or "mod" or "patch" or "addon" or "skin" or "languagepack");
-
     private static string GetFallbackContentName(string manifestId)
     {
         var segments = manifestId.Split('.');
@@ -288,7 +272,7 @@ public partial class GameProfileItemViewModel
         foreach (var id in ids)
         {
             var contentType = GetEnabledContentType(id);
-            if (contentType is "gameclient" or "gameinstallation")
+            if (contentType is not ("mod" or "patch" or "addon" or "skin" or "languagepack"))
             {
                 continue;
             }
@@ -331,6 +315,9 @@ public partial class GameProfileItemViewModel
             Dispatcher.UIThread.Post(Apply);
         }
     }
+
+    [RelayCommand]
+    private void ToggleEnabledContentPanel() => IsEnabledContentPanelOpen = !IsEnabledContentPanelOpen;
 
     [RelayCommand]
     private void OpenGameFolder()
