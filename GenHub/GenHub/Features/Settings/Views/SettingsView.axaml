@@ -223,6 +223,23 @@
                          Classes="setting-description" Margin="24,0,0,0" TextWrapping="Wrap" />
             </StackPanel>
 
+            <!-- Download staging directory -->
+            <StackPanel Spacing="8">
+              <TextBlock Text="{localization:Localize Settings.Downloads.StagingDirectory.Label}" Classes="setting-label" />
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBox Text="{Binding DownloadStagingDirectory}"
+                         Watermark="{localization:Localize Settings.Downloads.StagingDirectory.Watermark}"
+                         Classes="form-field" />
+                <Button Grid.Column="1"
+                        Content="{localization:Localize Settings.Downloads.StagingDirectory.Browse}"
+                        Command="{Binding BrowseDownloadStagingDirectoryCommand}"
+                        Classes="action-secondary"
+                        Margin="8,0,0,0" />
+              </Grid>
+              <TextBlock Text="{localization:Localize Settings.Downloads.StagingDirectory.Description}"
+                         Classes="setting-description" TextWrapping="Wrap" />
+            </StackPanel>
+
             <Expander x:Name="AdvancedDownloadSettings" Header="{localization:Localize Settings.Downloads.Advanced}" IsExpanded="False" HorizontalAlignment="Stretch">
               <StackPanel Spacing="20" Margin="16">
                 <!-- Download Buffer Size -->

@@ -200,6 +200,9 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     private bool _allowSystemProxyForProtectedRequests;
 
     [ObservableProperty]
+    private string _downloadStagingDirectory = string.Empty;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SteamAccountStatusText))]
     [NotifyPropertyChangedFor(nameof(SteamAccountStatusColor))]
     [NotifyPropertyChangedFor(nameof(CanSignInToSteam))]
@@ -1148,6 +1151,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             PeriodicUpdateCheckIntervalMinutes = settings.PeriodicUpdateCheckIntervalMinutes;
             AllowBackgroundDownloads = settings.AllowBackgroundDownloads;
             AllowSystemProxyForProtectedRequests = settings.AllowSystemProxyForProtectedRequests;
+            DownloadStagingDirectory = settings.DownloadStagingDirectory ?? string.Empty;
             EnableDetailedLogging = settings.EnableDetailedLogging;
             TelemetryPreference = settings.TelemetryPreference;
             DefaultWorkspaceStrategy = settings.DefaultWorkspaceStrategy;
@@ -1207,6 +1211,9 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
                 settings.PeriodicUpdateCheckIntervalMinutes = PeriodicUpdateCheckIntervalMinutes;
                 settings.AllowBackgroundDownloads = AllowBackgroundDownloads;
                 settings.AllowSystemProxyForProtectedRequests = AllowSystemProxyForProtectedRequests;
+                settings.DownloadStagingDirectory = string.IsNullOrWhiteSpace(DownloadStagingDirectory)
+                    ? null
+                    : DownloadStagingDirectory;
                 settings.EnableDetailedLogging = EnableDetailedLogging;
                 settings.TelemetryPreference = TelemetryPreference;
                 settings.DefaultWorkspaceStrategy = DefaultWorkspaceStrategy;
@@ -1284,6 +1291,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             PeriodicUpdateCheckIntervalMinutes = AppUpdateConstants.DefaultPeriodicUpdateCheckIntervalMinutes;
             AllowBackgroundDownloads = true;
             AllowSystemProxyForProtectedRequests = false;
+            DownloadStagingDirectory = string.Empty;
             EnableDetailedLogging = false;
 
             // Consent is out of reset scope: resetting unrelated settings must never
@@ -1417,6 +1425,35 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
                 _localizationService.GetLocalizedString(ErrorTitleKey, ErrorTitle),
                 _localizationService.GetLocalizedString("Settings.Notification.RemoveInstallationFailed.Message", $"Failed to remove custom installation: {ex.Message}", ex.Message),
                 NotificationDurations.Medium);
+        }
+    }
+
+    [RelayCommand]
+    private async Task BrowseDownloadStagingDirectory()
+    {
+        try
+        {
+            var lifetime = Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime;
+            var mainWindow = lifetime?.MainWindow;
+            var topLevel = mainWindow != null ? TopLevel.GetTopLevel(mainWindow) : null;
+            if (topLevel == null)
+            {
+                return;
+            }
+
+            var folders = await topLevel.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+            {
+                Title = "Select Download Staging Directory",
+                AllowMultiple = false,
+            });
+            if (folders.Count > 0)
+            {
+                DownloadStagingDirectory = folders[0].Path.LocalPath;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error occurred while browsing for download staging directory");
         }
     }
 

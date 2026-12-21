@@ -903,6 +903,10 @@ public class MockConfigurationProviderService : IConfigurationProviderService
     public bool GetAllowSystemProxyForProtectedRequests() => false;
 
     /// <inheritdoc/>
+    public string GetDownloadStagingDirectory() =>
+        Path.Combine(Path.GetTempPath(), "GenHub", "Staging");
+
+    /// <inheritdoc/>
     public int GetDownloadTimeoutSeconds() => 300;
 
     /// <inheritdoc/>

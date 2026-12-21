@@ -38,6 +38,7 @@ public class ContentOrchestrator : IContentOrchestrator
     private readonly IContentManifestPool _manifestPool;
     private readonly IGameInstallationService _installationService;
     private readonly IInstallationCasPoolService _installationCasPoolService;
+    private readonly IConfigurationProviderService? _configurationProvider;
     private readonly object _providerLock = new();
 
     /// <summary>
@@ -52,6 +53,7 @@ public class ContentOrchestrator : IContentOrchestrator
     /// <param name="manifestPool">The manifest pool for acquired content.</param>
     /// <param name="installationService">The game installation service for detecting installations.</param>
     /// <param name="installationCasPoolService">The installation CAS pool selector.</param>
+    /// <param name="configurationProvider">Optional configuration provider supplying the download staging directory.</param>
     public ContentOrchestrator(
         ILogger<ContentOrchestrator> logger,
         IEnumerable<IContentProvider> providers,
@@ -61,7 +63,8 @@ public class ContentOrchestrator : IContentOrchestrator
         IContentValidator contentValidator,
         IContentManifestPool manifestPool,
         IGameInstallationService installationService,
-        IInstallationCasPoolService installationCasPoolService)
+        IInstallationCasPoolService installationCasPoolService,
+        IConfigurationProviderService? configurationProvider = null)
     {
         _logger = logger;
         _providers = [.. providers];
@@ -86,6 +89,7 @@ public class ContentOrchestrator : IContentOrchestrator
         _manifestPool = manifestPool;
         _installationService = installationService;
         _installationCasPoolService = installationCasPoolService;
+        _configurationProvider = configurationProvider;
 
         _logger.LogInformation("ContentOrchestrator initialized with {ProviderCount} providers, {DiscovererCount} discoverers, {ResolverCount} resolvers", _providers.Count, _discoverers.Count, _resolvers.Count);
     }
@@ -479,11 +483,9 @@ public class ContentOrchestrator : IContentOrchestrator
             // One acquisition gets its own staging directory. Reusing the manifest ID means
             // two concurrent attempts (or a retry racing the previous cleanup) can delete
             // each other's working directory and surface as Access denied.
-            var stagingDir = Path.Combine(
-                Path.GetTempPath(),
-                "GenHub",
-                "Staging",
-                $"{manifest.Id}-{Guid.NewGuid():N}");
+            var stagingRoot = _configurationProvider?.GetDownloadStagingDirectory()
+                ?? Path.Combine(Path.GetTempPath(), "GenHub", "Staging");
+            var stagingDir = Path.Combine(stagingRoot, $"{manifest.Id}-{Guid.NewGuid():N}");
             Directory.CreateDirectory(stagingDir);
 
             try

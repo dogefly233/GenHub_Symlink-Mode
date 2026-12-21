@@ -139,6 +139,15 @@ public class ConfigurationProviderService(
     }
 
     /// <inheritdoc />
+    public string GetDownloadStagingDirectory()
+    {
+        var configured = _userSettings.Get().DownloadStagingDirectory;
+        return string.IsNullOrWhiteSpace(configured)
+            ? Path.Combine(Path.GetTempPath(), "GenHub", "Staging")
+            : configured;
+    }
+
+    /// <inheritdoc />
     public int GetDownloadTimeoutSeconds()
     {
         var settings = _userSettings.Get();

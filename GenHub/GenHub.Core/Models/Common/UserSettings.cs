@@ -86,6 +86,11 @@ public class UserSettings
     /// <summary>Gets or sets the download timeout in seconds.</summary>
     public int DownloadTimeoutSeconds { get; set; } = GenHub.Core.Constants.DownloadDefaults.TimeoutSeconds;
 
+    /// <summary>
+    /// Gets or sets the optional root directory used for download staging and extraction.
+    /// </summary>
+    public string? DownloadStagingDirectory { get; set; }
+
     /// <summary>Gets or sets the user-agent string for downloads.</summary>
     public string? DownloadUserAgent { get; set; } = GenHub.Core.Constants.ApiConstants.DefaultUserAgent;
 
@@ -266,6 +271,7 @@ public class UserSettings
             DefaultWorkspaceStrategy = DefaultWorkspaceStrategy,
             DownloadBufferSize = DownloadBufferSize,
             DownloadTimeoutSeconds = DownloadTimeoutSeconds,
+            DownloadStagingDirectory = DownloadStagingDirectory,
             DownloadUserAgent = DownloadUserAgent,
             SettingsFilePath = SettingsFilePath,
             CachePath = CachePath,

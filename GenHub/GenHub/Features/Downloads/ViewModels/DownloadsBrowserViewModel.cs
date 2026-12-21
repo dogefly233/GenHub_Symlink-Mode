@@ -4018,6 +4018,8 @@ public sealed partial class DownloadsBrowserViewModel(
                 workspaceManager: serviceProvider.GetService<IWorkspaceManager>(),
                 patchNotesService: serviceProvider.GetService(typeof(IGeneralsOnlinePatchNotesService)) as IGeneralsOnlinePatchNotesService,
                 userSettingsService: serviceProvider.GetService<IUserSettingsService>(),
+                contentStorageService: serviceProvider.GetService(typeof(IContentStorageService)) as IContentStorageService,
+                localContentService: serviceProvider.GetService(typeof(ILocalContentService)) as ILocalContentService,
                 onDescriptionEnriched: (version, desc) =>
                 {
                     if (GeneralsOnlinePatchNotesHelper.VersionsMatch(item.SearchResult.Version, version))

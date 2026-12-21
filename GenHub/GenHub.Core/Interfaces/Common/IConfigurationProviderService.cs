@@ -43,6 +43,12 @@ public interface IConfigurationProviderService
     bool GetAllowSystemProxyForProtectedRequests();
 
     /// <summary>
+    /// Gets the root directory used for download staging.
+    /// </summary>
+    /// <returns>The configured staging root, or the system temporary default.</returns>
+    string GetDownloadStagingDirectory();
+
+    /// <summary>
     /// Gets the effective download timeout in seconds.
     /// </summary>
     /// <returns>The download timeout in seconds.</returns>
