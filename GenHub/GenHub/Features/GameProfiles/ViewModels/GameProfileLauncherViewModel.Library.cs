@@ -1,10 +1,14 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GenHub.Core.Models.Manifest;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace GenHub.Features.GameProfiles.ViewModels;
 
@@ -14,6 +18,7 @@ namespace GenHub.Features.GameProfiles.ViewModels;
 public partial class GameProfileLauncherViewModel
 {
     private readonly HashSet<GameProfileItemViewModel> _librarySubscriptions = [];
+    private int _enabledContentRefreshVersion;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsLibraryEmpty))]
@@ -115,6 +120,49 @@ public partial class GameProfileLauncherViewModel
         OnPropertyChanged(nameof(LibraryProfileCount));
         OnPropertyChanged(nameof(HasLibraryProfiles));
         RefreshDisplayedProfile();
+        _ = RefreshEnabledContentNamesAsync();
+    }
+
+    private async Task RefreshEnabledContentNamesAsync()
+    {
+        if (manifestPool == null)
+        {
+            return;
+        }
+
+        var version = Interlocked.Increment(ref _enabledContentRefreshVersion);
+        await Task.Delay(60);
+        if (version != _enabledContentRefreshVersion)
+        {
+            return;
+        }
+
+        try
+        {
+            var manifestsResult = await manifestPool.GetAllManifestsAsync();
+            if (version != _enabledContentRefreshVersion)
+            {
+                return;
+            }
+
+            IReadOnlyDictionary<string, ContentManifest>? manifests = null;
+            if (manifestsResult.Success && manifestsResult.Data != null)
+            {
+                manifests = manifestsResult.Data
+                    .Where(manifest => manifest != null)
+                    .GroupBy(manifest => manifest.Id.Value, StringComparer.OrdinalIgnoreCase)
+                    .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
+            }
+
+            foreach (var item in Profiles.OfType<GameProfileItemViewModel>())
+            {
+                item.ApplyEnabledContentManifests(manifests);
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogDebug(ex, "Could not load shared enabled-content names");
+        }
     }
 
     private void OnLibraryProfilePropertyChanged(object? sender, PropertyChangedEventArgs e)

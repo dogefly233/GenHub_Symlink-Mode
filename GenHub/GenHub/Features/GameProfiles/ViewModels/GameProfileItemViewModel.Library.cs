@@ -153,6 +153,26 @@ public partial class GameProfileItemViewModel
     public string LibraryDescription => LibraryProfile.Description ?? string.Empty;
 
     /// <summary>
+    /// Initializes the enabled-content display with immediate fallback names.
+    /// </summary>
+    /// <param name="manifestPool">The content manifest pool, when available.</param>
+    public void InitializeEnabledContent(IContentManifestPool? manifestPool)
+    {
+        _manifestPool = manifestPool;
+        ApplyEnabledContentManifests(null);
+    }
+
+    /// <summary>
+    /// Applies a shared manifest snapshot to the enabled-content list.
+    /// </summary>
+    /// <param name="manifests">A shared manifest lookup keyed by manifest ID, or null for fallback names.</param>
+    public void ApplyEnabledContentManifests(IReadOnlyDictionary<string, ContentManifest>? manifests)
+    {
+        var ids = LibraryProfile.EnabledContentIds ?? [];
+        ReplaceEnabledContentItems(BuildEnabledContentItems(ids, manifests));
+    }
+
+    /// <summary>
     /// Loads display names for enabled content entries and fills an immediate manifest-id fallback.
     /// </summary>
     /// <param name="manifestPool">The content manifest pool, when available.</param>
@@ -160,8 +180,7 @@ public partial class GameProfileItemViewModel
     public async Task RefreshEnabledContentItemsAsync(IContentManifestPool? manifestPool)
     {
         _manifestPool = manifestPool;
-        var ids = LibraryProfile.EnabledContentIds ?? [];
-        ReplaceEnabledContentItems(BuildEnabledContentItems(ids, null));
+        ApplyEnabledContentManifests(null);
         if (manifestPool == null)
         {
             return;
@@ -179,9 +198,9 @@ public partial class GameProfileItemViewModel
                 .Where(manifest => manifest != null)
                 .GroupBy(manifest => manifest.Id.Value, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
-            ReplaceEnabledContentItems(BuildEnabledContentItems(ids, manifests));
+            ApplyEnabledContentManifests(manifests);
         }
-        catch (Exception ex) when (ex is IOException or InvalidOperationException)
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or NotSupportedException)
         {
             Debug.WriteLine($"Could not load enabled content names: {ex.Message}");
         }

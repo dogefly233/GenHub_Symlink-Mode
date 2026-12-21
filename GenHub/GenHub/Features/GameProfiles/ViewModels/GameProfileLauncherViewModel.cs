@@ -459,7 +459,7 @@ public partial class GameProfileLauncherViewModel(
                         CopyProfileAction = CopyProfile,
                         ShareProfileAction = ShareProfileFromCardAsync,
                     };
-                    _ = item.RefreshEnabledContentItemsAsync(manifestPool);
+                    item.InitializeEnabledContent(manifestPool);
 
                     // Add to collection before the "Add New Profile" button (which is always at the end)
                     // If the last item is AddProfileItemViewModel, insert before it
@@ -2847,7 +2847,7 @@ public partial class GameProfileLauncherViewModel(
                 CopyProfileAction = CopyProfile,
                 ShareProfileAction = ShareProfileFromCardAsync,
             };
-            _ = item.RefreshEnabledContentItemsAsync(manifestPool);
+            item.InitializeEnabledContent(manifestPool);
 
             // Add to collection before the "Add New Profile" button (which is always at the end)
             // If the last item is not AddProfileItemViewModel, just Add
@@ -2885,6 +2885,7 @@ public partial class GameProfileLauncherViewModel(
             return;
         }
 
+        profile.IsEnabledContentPanelOpen = false;
         var stopwatch = Stopwatch.StartNew();
         try
         {
