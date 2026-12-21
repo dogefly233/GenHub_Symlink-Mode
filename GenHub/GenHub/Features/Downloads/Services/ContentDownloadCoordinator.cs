@@ -93,8 +93,12 @@ public sealed class ContentDownloadCoordinator(
     }
 
     private readonly ConcurrentDictionary<string, InFlightDownload> _inFlightDownloads = new(StringComparer.OrdinalIgnoreCase);
-    private readonly ConcurrentDictionary<string, Action> _externalCancellations = new(StringComparer.OrdinalIgnoreCase);
+
+    private sealed record ExternalDownloadTask(Action Cancel, Action? Resume);
+
+    private readonly ConcurrentDictionary<string, ExternalDownloadTask> _externalCancellations = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, ContentSearchResult> _pausedDownloads = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, ExternalDownloadTask> _pausedExternalDownloads = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Computes the download key for a content item.
@@ -185,13 +189,16 @@ public sealed class ContentDownloadCoordinator(
             return false;
         }
 
-        _pausedDownloads.TryRemove(contentKey, out _);
+        if (_pausedExternalDownloads.TryRemove(contentKey, out _) || _pausedDownloads.TryRemove(contentKey, out _))
+        {
+            return true;
+        }
 
-        if (_externalCancellations.TryGetValue(contentKey, out var externalCancel))
+        if (_externalCancellations.TryGetValue(contentKey, out var externalTask))
         {
             try
             {
-                externalCancel();
+                externalTask.Cancel();
                 return true;
             }
             catch (ObjectDisposedException)
@@ -218,11 +225,20 @@ public sealed class ContentDownloadCoordinator(
     }
 
     /// <inheritdoc />
-    public bool TryRegisterExternalDownload(string contentKey, Action cancel)
+    public bool TryRegisterExternalDownload(string contentKey, Action cancel, Action? resume = null)
     {
-        return !string.IsNullOrWhiteSpace(contentKey) &&
-               cancel != null &&
-               _externalCancellations.TryAdd(contentKey, cancel);
+        if (string.IsNullOrWhiteSpace(contentKey) || cancel == null)
+        {
+            return false;
+        }
+
+        if (!_externalCancellations.TryAdd(contentKey, new ExternalDownloadTask(cancel, resume)))
+        {
+            return false;
+        }
+
+        _pausedExternalDownloads.TryRemove(contentKey, out _);
+        return true;
     }
 
     /// <inheritdoc />
@@ -242,9 +258,24 @@ public sealed class ContentDownloadCoordinator(
             return false;
         }
 
-        if (_externalCancellations.ContainsKey(contentKey))
+        if (_externalCancellations.TryGetValue(contentKey, out var externalTask))
         {
-            return false;
+            if (externalTask.Resume == null)
+            {
+                return false;
+            }
+
+            _pausedExternalDownloads[contentKey] = externalTask;
+            try
+            {
+                externalTask.Cancel();
+                return true;
+            }
+            catch (ObjectDisposedException)
+            {
+                _pausedExternalDownloads.TryRemove(contentKey, out _);
+                return false;
+            }
         }
 
         if (!_inFlightDownloads.TryGetValue(contentKey, out var inFlight) || !IsInFlightActive(inFlight))
@@ -273,7 +304,25 @@ public sealed class ContentDownloadCoordinator(
     /// <inheritdoc />
     public bool ResumePausedDownload(string contentKey)
     {
-        if (string.IsNullOrWhiteSpace(contentKey) || !_pausedDownloads.TryRemove(contentKey, out var searchResult))
+        if (string.IsNullOrWhiteSpace(contentKey))
+        {
+            return false;
+        }
+
+        if (_pausedExternalDownloads.TryRemove(contentKey, out var externalTask))
+        {
+            try
+            {
+                externalTask.Resume?.Invoke();
+                return externalTask.Resume != null;
+            }
+            catch (ObjectDisposedException)
+            {
+                return false;
+            }
+        }
+
+        if (!_pausedDownloads.TryRemove(contentKey, out var searchResult))
         {
             return false;
         }
@@ -294,6 +343,22 @@ public sealed class ContentDownloadCoordinator(
             }
         });
         return true;
+    }
+
+    /// <inheritdoc />
+    public bool CanPauseDownload(string contentKey)
+    {
+        if (string.IsNullOrWhiteSpace(contentKey))
+        {
+            return false;
+        }
+
+        if (_externalCancellations.TryGetValue(contentKey, out var externalTask))
+        {
+            return externalTask.Resume != null;
+        }
+
+        return _inFlightDownloads.TryGetValue(contentKey, out var inFlight) && IsInFlightActive(inFlight);
     }
 
     /// <inheritdoc />
@@ -504,6 +569,8 @@ public sealed class ContentDownloadCoordinator(
                         ParentContentId = parentContentId,
                     };
                     _inFlightDownloads[key] = inFlight;
+                    _pausedDownloads.TryRemove(key, out _);
+                    _pausedExternalDownloads.TryRemove(key, out _);
                     IncrementWaiterCount(inFlight);
                     return (inFlight, true);
                 }

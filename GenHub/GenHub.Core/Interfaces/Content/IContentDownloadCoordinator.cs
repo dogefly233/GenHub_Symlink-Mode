@@ -67,8 +67,9 @@ public interface IContentDownloadCoordinator
     /// </summary>
     /// <param name="contentKey">A unique task key.</param>
     /// <param name="cancel">Callback that cancels the external task.</param>
+    /// <param name="resume">Optional callback that restarts the external task after a pause.</param>
     /// <returns>True when the task key was registered.</returns>
-    bool TryRegisterExternalDownload(string contentKey, Action cancel);
+    bool TryRegisterExternalDownload(string contentKey, Action cancel, Action? resume = null);
 
     /// <summary>
     /// Removes a previously registered external download task.
@@ -90,4 +91,11 @@ public interface IContentDownloadCoordinator
     /// <param name="contentKey">The coordinator task key.</param>
     /// <returns>True when a paused task was found and restarted.</returns>
     bool ResumePausedDownload(string contentKey);
+
+    /// <summary>
+    /// Checks whether the task can currently be paused.
+    /// </summary>
+    /// <param name="contentKey">The task key.</param>
+    /// <returns>True when the task supports pause/resume.</returns>
+    bool CanPauseDownload(string contentKey);
 }

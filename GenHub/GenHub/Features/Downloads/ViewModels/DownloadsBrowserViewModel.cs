@@ -4502,8 +4502,7 @@ public sealed partial class DownloadsBrowserViewModel(
             string.Equals(task.ContentKey, contentKey, StringComparison.OrdinalIgnoreCase));
 
     private bool IsCoordinatorManagedTask(string contentKey) =>
-        (_downloadCoordinator?.GetActiveDownloads() ?? []).Any(task =>
-            string.Equals(task.ContentKey, contentKey, StringComparison.OrdinalIgnoreCase)) == true;
+        _downloadCoordinator?.CanPauseDownload(contentKey) == true;
 
     private string GetTaskLabel(string key, string fallback) =>
         _localizationService?.GetString(key) is { Length: > 0 } localized &&

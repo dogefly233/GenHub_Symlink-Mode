@@ -299,7 +299,10 @@ public partial class ContentDetailViewModel
 
             taskKey = $"live::{manifest.Id.Value}";
             taskCts = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
-            taskStarted = downloadCoordinator.TryRegisterExternalDownload(taskKey, taskCts.Cancel);
+            taskStarted = downloadCoordinator.TryRegisterExternalDownload(
+                taskKey,
+                taskCts.Cancel,
+                () => _ = DownloadLiveSourceAsync());
             if (taskStarted)
             {
                 WeakReferenceMessenger.Default.Send(new ContentDownloadStartedMessage(
@@ -404,13 +407,13 @@ public partial class ContentDetailViewModel
         {
             if (taskStarted && taskKey != null)
             {
+                downloadCoordinator.UnregisterExternalDownload(taskKey);
                 WeakReferenceMessenger.Default.Send(new ContentDownloadCompletedMessage(
                     taskKey,
                     null,
                     PublisherTypeConstants.GenLauncher,
                     null,
                     liveRegistrationCompleted));
-                downloadCoordinator.UnregisterExternalDownload(taskKey);
             }
 
             taskCts?.Dispose();
