@@ -69,11 +69,9 @@ public partial class ContentDetailViewModel
     public bool CanDownloadToFolder =>
         !IsDownloading &&
         !IsExportingLiveSource &&
-        ((IsDownloaded && contentStorageService != null) ||
-         (!IsDownloaded &&
-          genLauncherProvider != null &&
-          (SelectedDownloadableItem == null || SelectedDownloadableItem.File != null) &&
-          string.Equals(searchResult.ProviderName, PublisherTypeConstants.GenLauncher, StringComparison.OrdinalIgnoreCase)));
+        contentStorageService != null &&
+        (IsDownloaded ||
+         (SelectedDownloadableItem == null || SelectedDownloadableItem.File != null));
 
     private static string SanitizeDirectoryName(string? name)
     {
@@ -348,8 +346,12 @@ public partial class ContentDetailViewModel
         var title = GetLocalizedString("Downloads.ContentDetail.DownloadToFolderFailedTitle", "Could not download to folder");
         try
         {
-            ContentManifest manifest;
-            if (IsDownloaded)
+            var wasDownloaded = IsDownloaded;
+            var useDirectGenLauncher = !wasDownloaded &&
+                                       genLauncherProvider != null &&
+                                       string.Equals(searchResult.ProviderName, PublisherTypeConstants.GenLauncher, StringComparison.OrdinalIgnoreCase);
+            ContentManifest? manifest = null;
+            if (wasDownloaded)
             {
                 var manifestId = SelectedDownloadableItem?.DownloadedManifestId;
                 if (string.IsNullOrWhiteSpace(manifestId))
@@ -373,7 +375,7 @@ public partial class ContentDetailViewModel
 
                 manifest = manifestResult.Data;
             }
-            else
+            else if (useDirectGenLauncher)
             {
                 var targetContent = SelectedDownloadableItem?.File is { } selectedFile
                     ? CreateFileSearchResult(selectedFile)
@@ -390,7 +392,7 @@ public partial class ContentDetailViewModel
             }
 
             var targetDirectory = await PickContentFolderAsync(
-                manifest.Name,
+                manifest?.Name ?? SelectedDownloadableItem?.Name ?? searchResult.Name,
                 "Downloads.ContentDetail.DownloadToFolderPickerTitle",
                 "Select a parent folder for this content",
                 "Downloads.ContentDetail.DownloadToFolderFailedTitle",
@@ -426,9 +428,9 @@ public partial class ContentDetailViewModel
                 });
             });
 
-            if (IsDownloaded)
+            if (wasDownloaded)
             {
-                var retrieved = await contentStorageService!.RetrieveContentAsync(manifest.Id, targetDirectory, _cts.Token);
+                var retrieved = await contentStorageService!.RetrieveContentAsync(manifest!.Id, targetDirectory, _cts.Token);
                 if (!retrieved.Success)
                 {
                     var error = retrieved.FirstError ?? GetLocalizedString("Downloads.ContentDetail.DownloadToFolderFailedMessage", "Could not copy the downloaded content.");
@@ -436,12 +438,34 @@ public partial class ContentDetailViewModel
                     return;
                 }
             }
-            else
+            else if (useDirectGenLauncher)
             {
-                var prepared = await genLauncherProvider!.PrepareLiveContentAsync(manifest, targetDirectory, progress, _cts.Token);
+                var prepared = await genLauncherProvider!.PrepareLiveContentAsync(manifest!, targetDirectory, progress, _cts.Token);
                 if (!prepared.Success)
                 {
                     var error = prepared.FirstError ?? GetLocalizedString("Downloads.ContentDetail.DownloadToFolderFailedMessage", "Could not download GenLauncher content.");
+                    notificationService.ShowError(title, error);
+                    return;
+                }
+            }
+            else
+            {
+                var targetContent = SelectedDownloadableItem?.File is { } selectedFile
+                    ? CreateFileSearchResult(selectedFile)
+                    : searchResult;
+                var downloadResult = await downloadCoordinator.DownloadContentAsync(targetContent, progress, _cts.Token);
+                if (!downloadResult.Success || downloadResult.Data == null)
+                {
+                    var error = downloadResult.FirstError ?? GetLocalizedString("Downloads.ContentDetail.DownloadToFolderFailedMessage", "Could not download the content.");
+                    notificationService.ShowError(title, error);
+                    return;
+                }
+
+                manifest = downloadResult.Data;
+                var retrieved = await contentStorageService!.RetrieveContentAsync(manifest.Id, targetDirectory, _cts.Token);
+                if (!retrieved.Success)
+                {
+                    var error = retrieved.FirstError ?? GetLocalizedString("Downloads.ContentDetail.DownloadToFolderFailedMessage", "Could not copy the downloaded content.");
                     notificationService.ShowError(title, error);
                     return;
                 }
