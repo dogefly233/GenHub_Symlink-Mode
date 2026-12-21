@@ -227,7 +227,9 @@ public class WorkspaceManager(
 
                 if (liveSyncService != null)
                 {
-                    var attachResult = liveSyncService.Attach(workspaceInfo, configuration);
+                    var attachResult = await liveSyncService
+                        .AttachAsync(workspaceInfo, configuration, cancellationToken)
+                        .ConfigureAwait(false);
                     if (!attachResult.Success)
                     {
                         logger.LogWarning(
@@ -949,7 +951,7 @@ public class WorkspaceManager(
             var cleared = await liveMaterializer.ClearAsync(workspace, cancellationToken).ConfigureAwait(false);
             if (!cleared.Success || cleared.Data == null)
             {
-                RestoreLiveWatcher(workspace, configuration);
+                await RestoreLiveWatcherAsync(workspace, configuration).ConfigureAwait(false);
                 return OperationResult<WorkspaceInfo>.CreateFailure(
                     cleared.FirstError ?? "Live content could not be cleared.");
             }
@@ -1013,7 +1015,7 @@ public class WorkspaceManager(
 
         if (!overlayResult.Success || overlayResult.Data == null)
         {
-            RestoreLiveWatcher(workspace, configuration);
+            await RestoreLiveWatcherAsync(workspace, configuration).ConfigureAwait(false);
             return OperationResult<WorkspaceInfo>.CreateFailure(
                 overlayResult.FirstError ?? "Live content could not be reconciled.");
         }
@@ -1025,7 +1027,11 @@ public class WorkspaceManager(
             return null;
         }
 
-        var attachResult = liveSyncService?.Attach(workspace, configuration);
+        var attachResult = liveSyncService == null
+            ? null
+            : await liveSyncService
+                .AttachAsync(workspace, configuration, cancellationToken)
+                .ConfigureAwait(false);
         if (attachResult != null && !attachResult.Success)
         {
             logger.LogWarning(
@@ -1045,14 +1051,14 @@ public class WorkspaceManager(
         return await ValidateAndFinalizeWorkspaceAsync(workspace, configuration, cancellationToken);
     }
 
-    private void RestoreLiveWatcher(WorkspaceInfo workspace, WorkspaceConfiguration configuration)
+    private async Task RestoreLiveWatcherAsync(WorkspaceInfo workspace, WorkspaceConfiguration configuration)
     {
         if (liveSyncService == null || !workspace.IsLive)
         {
             return;
         }
 
-        var result = liveSyncService.Attach(workspace, configuration);
+        var result = await liveSyncService.AttachAsync(workspace, configuration).ConfigureAwait(false);
         if (!result.Success)
         {
             logger.LogWarning(

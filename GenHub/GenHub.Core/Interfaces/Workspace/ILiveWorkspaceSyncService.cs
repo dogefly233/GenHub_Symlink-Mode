@@ -18,6 +18,19 @@ public interface ILiveWorkspaceSyncService : IDisposable
     OperationResult Attach(WorkspaceInfo workspace, WorkspaceConfiguration configuration);
 
     /// <summary>
+    /// Starts watching the live folders of a prepared workspace without blocking the caller
+    /// while a previous watcher worker shuts down.
+    /// </summary>
+    /// <param name="workspace">The prepared workspace.</param>
+    /// <param name="configuration">The full profile configuration.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Success, or a failure when a live folder cannot be watched.</returns>
+    Task<OperationResult> AttachAsync(
+        WorkspaceInfo workspace,
+        WorkspaceConfiguration configuration,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Stops watching a workspace and waits for the current rescan to finish.
     /// </summary>
     /// <param name="workspaceId">The workspace identifier.</param>

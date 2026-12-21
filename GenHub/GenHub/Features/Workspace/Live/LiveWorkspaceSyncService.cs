@@ -31,14 +31,23 @@ public sealed class LiveWorkspaceSyncService(
     private readonly ConcurrentDictionary<string, LiveSession> _sessions = new(StringComparer.Ordinal);
 
     /// <inheritdoc/>
-    public OperationResult Attach(WorkspaceInfo workspace, WorkspaceConfiguration configuration)
+    public OperationResult Attach(WorkspaceInfo workspace, WorkspaceConfiguration configuration) =>
+        AttachAsync(workspace, configuration).GetAwaiter().GetResult();
+
+    /// <inheritdoc/>
+    public async Task<OperationResult> AttachAsync(
+        WorkspaceInfo workspace,
+        WorkspaceConfiguration configuration,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(workspace);
         ArgumentNullException.ThrowIfNull(configuration);
+        cancellationToken.ThrowIfCancellationRequested();
 
         // Wait for the old worker before replacing its session so two applies cannot
         // mutate the same workspace at once.
-        DetachAsync(workspace.Id).GetAwaiter().GetResult();
+        await DetachAsync(workspace.Id).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
 
         var liveManifests = configuration.Manifests
             .Where(manifest => manifest.SourceMode == ContentSourceMode.Live)

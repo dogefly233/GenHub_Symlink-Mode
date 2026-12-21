@@ -185,7 +185,29 @@ public sealed class LiveWorkspaceLinker(
             }
 
             var resolved = info.ResolveLinkTarget(returnFinalTarget: true);
-            if (resolved != null && !liveRoots.Any(root => IsUnder(resolved.FullName, root)))
+            var targetPath = resolved?.FullName;
+            if (string.IsNullOrWhiteSpace(targetPath))
+            {
+                // ResolveLinkTarget returns null for a dangling link. Inspect the raw link
+                // target instead of deleting it blindly; only confirmed live roots are ours.
+                var linkTarget = info.LinkTarget;
+                if (string.IsNullOrWhiteSpace(linkTarget))
+                {
+                    return false;
+                }
+
+                var linkDirectory = Path.GetDirectoryName(info.FullName);
+                if (string.IsNullOrWhiteSpace(linkDirectory))
+                {
+                    return false;
+                }
+
+                targetPath = Path.GetFullPath(Path.IsPathRooted(linkTarget)
+                    ? linkTarget
+                    : Path.Combine(linkDirectory, linkTarget));
+            }
+
+            if (!liveRoots.Any(root => IsUnder(targetPath, root)))
             {
                 return false;
             }
@@ -193,7 +215,7 @@ public sealed class LiveWorkspaceLinker(
             File.Delete(linkPath);
             return true;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException)
         {
             logger.LogWarning(ex, "Failed to delete live workspace link {LinkPath}", linkPath);
             return false;
