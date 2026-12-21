@@ -159,6 +159,28 @@ public sealed class LiveWorkspaceSyncService(
         !string.IsNullOrWhiteSpace(workspaceId) && _sessions.ContainsKey(workspaceId);
 
     /// <inheritdoc/>
+    public LiveWorkspaceSyncStatus GetStatus(string workspaceId)
+    {
+        if (string.IsNullOrWhiteSpace(workspaceId) ||
+            !_sessions.TryGetValue(workspaceId, out var session))
+        {
+            return new LiveWorkspaceSyncStatus(false, false, false, null, null, 0);
+        }
+
+        return session.GetStatus();
+    }
+
+    /// <inheritdoc/>
+    public void SetPaused(string workspaceId, bool paused)
+    {
+        if (!string.IsNullOrWhiteSpace(workspaceId) &&
+            _sessions.TryGetValue(workspaceId, out var session))
+        {
+            session.SetPaused(paused);
+        }
+    }
+
+    /// <inheritdoc/>
     public async Task<OperationResult<bool>> SyncNowAsync(
         string workspaceId,
         CancellationToken cancellationToken = default)
@@ -177,6 +199,7 @@ public sealed class LiveWorkspaceSyncService(
                 session.Cancellation.Token);
 
             await session.ApplyLock.WaitAsync(linkedCancellation.Token).ConfigureAwait(false);
+            session.BeginSync();
             try
             {
                 var result = await materializer.ResyncAsync(
@@ -185,13 +208,26 @@ public sealed class LiveWorkspaceSyncService(
                     session.SnapshotConfiguration,
                     linkedCancellation.Token).ConfigureAwait(false);
 
+                var error = result.Success
+                    ? null
+                    : result.FirstError ?? GetLiveError(
+                        "Workspace.Live.Error.Resync",
+                        "Live content resync failed: {0}",
+                        "unknown");
+                session.CompleteSync(error);
                 return result.Success
                     ? OperationResult<bool>.CreateSuccess(true)
-                    : OperationResult<bool>.CreateFailure(
-                        result.FirstError ?? GetLiveError(
-                            "Workspace.Live.Error.Resync",
-                            "Live content resync failed: {0}",
-                            "unknown"));
+                    : OperationResult<bool>.CreateFailure(error!);
+            }
+            catch (OperationCanceledException)
+            {
+                session.CompleteSync(null);
+                throw;
+            }
+            catch (Exception ex)
+            {
+                session.CompleteSync(ex.Message);
+                throw;
             }
             finally
             {
@@ -253,6 +289,13 @@ public sealed class LiveWorkspaceSyncService(
                     // Drain coalesced events; one rescan covers them all.
                 }
 
+                if (session.IsPaused)
+                {
+                    // Keep dirty paths and the pending full-rescan flag until resume writes
+                    // another signal. This prevents source edits while paused from being lost.
+                    continue;
+                }
+
                 var fullRescan = session.TakeFullRescan();
                 var dirtyPaths = session.DrainDirtyPaths();
                 if (!fullRescan && dirtyPaths.Count == 0)
@@ -263,6 +306,7 @@ public sealed class LiveWorkspaceSyncService(
                 try
                 {
                     await session.ApplyLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+                    session.BeginSync();
                     try
                     {
                         var result = fullRescan
@@ -278,6 +322,7 @@ public sealed class LiveWorkspaceSyncService(
                                 dirtyPaths,
                                 cancellationToken).ConfigureAwait(false);
 
+                        session.CompleteSync(result.Success ? null : result.FirstError);
                         if (!result.Success)
                         {
                             logger.LogWarning(
@@ -285,6 +330,16 @@ public sealed class LiveWorkspaceSyncService(
                                 session.Workspace.Id,
                                 result.FirstError);
                         }
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        session.CompleteSync(null);
+                        throw;
+                    }
+                    catch (Exception ex)
+                    {
+                        session.CompleteSync(ex.Message);
+                        throw;
                     }
                     finally
                     {
@@ -414,6 +469,52 @@ public sealed class LiveWorkspaceSyncService(
         private readonly ConcurrentDictionary<string, byte> _dirtyPaths = new(StringComparer.OrdinalIgnoreCase);
 
         private int _fullRescanRequested;
+
+        private int _isPaused;
+
+        private int _isSyncing;
+
+        private long _lastSyncedAtUtcTicks;
+
+        private string? _lastError;
+
+        public bool IsPaused => Volatile.Read(ref _isPaused) == 1;
+
+        public void SetPaused(bool paused)
+        {
+            Volatile.Write(ref _isPaused, paused ? 1 : 0);
+            if (!paused)
+            {
+                SignalWriter.TryWrite(0);
+            }
+        }
+
+        public void BeginSync()
+        {
+            Interlocked.Exchange(ref _isSyncing, 1);
+            Volatile.Write(ref _lastError, null);
+        }
+
+        public void CompleteSync(string? error)
+        {
+            Volatile.Write(ref _lastError, error);
+            Volatile.Write(ref _lastSyncedAtUtcTicks, DateTime.UtcNow.Ticks);
+            Interlocked.Exchange(ref _isSyncing, 0);
+        }
+
+        public LiveWorkspaceSyncStatus GetStatus()
+        {
+            var ticks = Volatile.Read(ref _lastSyncedAtUtcTicks);
+            var pending = _dirtyPaths.Count +
+                          (Volatile.Read(ref _fullRescanRequested) == 1 ? 1 : 0);
+            return new LiveWorkspaceSyncStatus(
+                true,
+                IsPaused,
+                Volatile.Read(ref _isSyncing) == 1,
+                ticks == 0 ? null : new DateTimeOffset(ticks, TimeSpan.Zero),
+                Volatile.Read(ref _lastError),
+                pending);
+        }
 
         public void MarkDirty(string path)
         {

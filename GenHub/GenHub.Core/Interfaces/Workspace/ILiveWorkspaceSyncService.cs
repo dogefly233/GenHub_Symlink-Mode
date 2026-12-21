@@ -45,6 +45,20 @@ public interface ILiveWorkspaceSyncService : IDisposable
     bool IsAttached(string workspaceId);
 
     /// <summary>
+    /// Gets the current watcher state for a workspace.
+    /// </summary>
+    /// <param name="workspaceId">The workspace identifier.</param>
+    /// <returns>The current status; an unattached status when no session exists.</returns>
+    LiveWorkspaceSyncStatus GetStatus(string workspaceId);
+
+    /// <summary>
+    /// Pauses or resumes automatic reconciliation for an attached workspace.
+    /// </summary>
+    /// <param name="workspaceId">The workspace identifier.</param>
+    /// <param name="paused">True to pause automatic reconciliation; false to resume it.</param>
+    void SetPaused(string workspaceId, bool paused);
+
+    /// <summary>
     /// Forces a full rescan and reconciliation of an attached workspace.
     /// </summary>
     /// <param name="workspaceId">The workspace identifier.</param>

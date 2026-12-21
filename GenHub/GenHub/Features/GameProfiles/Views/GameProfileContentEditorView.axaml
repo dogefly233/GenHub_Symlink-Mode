@@ -59,6 +59,47 @@
         <StackPanel Margin="32,0,32,24" Spacing="16">
             <TextBlock Classes="row-hint" Text="{localization:Localize GameProfiles.Content.Summary}" />
 
+            <Border Classes="section-card"
+                    Padding="16,12"
+                    IsVisible="{Binding HasLiveContent}">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <material:MaterialIcon Grid.Column="0"
+                                           Kind="Sync"
+                                           Width="20"
+                                           Height="20"
+                                           Foreground="{DynamicResource AccentBrush}"
+                                           VerticalAlignment="Center"/>
+                    <StackPanel Grid.Column="1" Margin="10,0,12,0" Spacing="2">
+                        <TextBlock Text="{localization:Localize GameProfiles.Content.LiveSync.Title}"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimary}"/>
+                        <TextBlock Classes="row-hint" Text="{Binding LiveSyncStatusText}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2"
+                                Orientation="Horizontal"
+                                Spacing="6"
+                                VerticalAlignment="Center">
+                        <Button Classes="action-secondary"
+                                Command="{Binding ResyncLiveNowCommand}"
+                                IsEnabled="{Binding CanControlLiveSync}">
+                            <TextBlock Text="{localization:Localize GameProfiles.Content.LiveSync.Action.Resync}"/>
+                        </Button>
+                        <Button Classes="action-secondary"
+                                Command="{Binding ToggleLiveSyncPauseCommand}"
+                                IsEnabled="{Binding CanControlLiveSync}"
+                                IsVisible="{Binding !IsLiveSyncPaused}">
+                            <TextBlock Text="{localization:Localize GameProfiles.Content.LiveSync.Action.Pause}"/>
+                        </Button>
+                        <Button Classes="action-secondary"
+                                Command="{Binding ToggleLiveSyncPauseCommand}"
+                                IsEnabled="{Binding CanControlLiveSync}"
+                                IsVisible="{Binding IsLiveSyncPaused}">
+                            <TextBlock Text="{localization:Localize GameProfiles.Content.LiveSync.Action.Resume}"/>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
             <Grid ColumnDefinitions="Auto,Auto,*,Auto">
                 <ComboBox x:Name="ContentTypeFilter"
                           Classes="form-field"

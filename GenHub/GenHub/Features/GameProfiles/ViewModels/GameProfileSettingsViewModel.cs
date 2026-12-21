@@ -13,6 +13,7 @@ using GenHub.Core.Interfaces.Manifest;
 using GenHub.Core.Interfaces.Notifications;
 using GenHub.Core.Interfaces.Steam;
 using GenHub.Core.Interfaces.UserData;
+using GenHub.Core.Interfaces.Workspace;
 using GenHub.Core.Models.Enums;
 using GenHub.Core.Models.GameClients;
 using GenHub.Core.Models.GameProfile;
@@ -87,6 +88,7 @@ public partial class GameProfileSettingsViewModel : ViewModelBase,
     private readonly IContentDependencyValidator? _dependencyValidator;
     private readonly IProfileContentService? _profileContentService;
     private readonly ISteamManifestPatcher? _steamManifestPatcher;
+    private readonly ILiveWorkspaceSyncService? _liveSyncService;
     private readonly List<Action> _pendingInstallCancellations = [];
     private readonly SemaphoreSlim _shareDialogSemaphore = new(1, 1);
 
@@ -129,6 +131,7 @@ public partial class GameProfileSettingsViewModel : ViewModelBase,
     /// <param name="dependencyValidator">The optional validator that reports missing required content on save.</param>
     /// <param name="profileContentService">The optional service that downloads missing required content.</param>
     /// <param name="steamManifestPatcher">The optional patcher that applies the Steam launch mode to enabled manifests.</param>
+    /// <param name="liveSyncService">The optional live workspace watcher service.</param>
     public GameProfileSettingsViewModel(
         IGameProfileManager? gameProfileManager,
         IGameSettingsService? gameSettingsService,
@@ -152,7 +155,8 @@ public partial class GameProfileSettingsViewModel : ViewModelBase,
         ILocalizationService? localizationService = null,
         IContentDependencyValidator? dependencyValidator = null,
         IProfileContentService? profileContentService = null,
-        ISteamManifestPatcher? steamManifestPatcher = null)
+        ISteamManifestPatcher? steamManifestPatcher = null,
+        ILiveWorkspaceSyncService? liveSyncService = null)
     {
         _gameProfileManager = gameProfileManager;
         _configurationProvider = configurationProvider;
@@ -176,6 +180,7 @@ public partial class GameProfileSettingsViewModel : ViewModelBase,
         _dependencyValidator = dependencyValidator;
         _profileContentService = profileContentService;
         _steamManifestPatcher = steamManifestPatcher;
+        _liveSyncService = liveSyncService;
 
         NotificationManager = new NotificationManagerViewModel(
             _localNotificationService,
@@ -188,6 +193,7 @@ public partial class GameProfileSettingsViewModel : ViewModelBase,
         WeakReferenceMessenger.Default.Register<ManifestReplacedMessage>(this);
 
         EnabledContent.CollectionChanged += OnEnabledContentCollectionChanged;
+        StartLiveSyncMonitoring();
     }
 
     /// <summary>
@@ -312,6 +318,7 @@ public partial class GameProfileSettingsViewModel : ViewModelBase,
     /// </summary>
     public void CancelPendingOperations()
     {
+        StopLiveSyncMonitoring();
         foreach (var cancel in _pendingInstallCancellations.ToList())
         {
             cancel();
