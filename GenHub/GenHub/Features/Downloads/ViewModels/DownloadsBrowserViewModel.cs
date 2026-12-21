@@ -4453,8 +4453,9 @@ public sealed partial class DownloadsBrowserViewModel(
             var task = FindDownloadTask(message.ContentKey);
             if (task == null)
             {
-                task = new DownloadTaskItemViewModel(message.ContentKey, message.ContentName, message.ProviderName);
-                ActiveDownloadTasks.Add(task);
+                // The matching completion may already have removed this task. Late
+                // progress callbacks must not create a permanent ghost task.
+                return;
             }
 
             task.CanPause = IsCoordinatorManagedTask(message.ContentKey);

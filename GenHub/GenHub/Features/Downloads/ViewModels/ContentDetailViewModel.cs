@@ -3028,6 +3028,14 @@ public partial class ContentDetailViewModel(
         {
             RunOnUiThread(() =>
             {
+                // A progress message can be queued behind the completion message when a
+                // download finishes quickly. Never let that late report resurrect the
+                // progress UI after the task is already complete.
+                if (!IsDownloading)
+                {
+                    return;
+                }
+
                 IsDownloading = true;
                 var intPercent = (int)Math.Round(message.ProgressPercentage);
                 if (intPercent >= DownloadProgress)

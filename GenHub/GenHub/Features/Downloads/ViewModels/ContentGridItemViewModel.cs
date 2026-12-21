@@ -762,6 +762,13 @@ public sealed partial class ContentGridItemViewModel(
         {
             RunOnUi(() =>
             {
+                // Ignore a progress callback that lands after the completion handler
+                // has already cleared the active download state.
+                if (!IsDownloading)
+                {
+                    return;
+                }
+
                 IsDownloading = true;
                 var intPercent = (int)Math.Round(message.ProgressPercentage);
                 if (intPercent >= DownloadProgress)
