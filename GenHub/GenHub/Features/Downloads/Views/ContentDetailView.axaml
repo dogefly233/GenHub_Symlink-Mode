@@ -1407,9 +1407,21 @@
                                     <MultiBinding Converter="{x:Static BoolConverters.Or}">
                                         <Binding Path="ShowDeleteButton"/>
                                         <Binding Path="HasSourceUrl"/>
+                                        <Binding Path="CanDownloadToFolder"/>
                                     </MultiBinding>
                                 </Expander.IsVisible>
                                 <StackPanel Spacing="8" Margin="0,8,0,0">
+                                    <!-- Manual destination download; does not register a Live source -->
+                                    <Button x:Name="DownloadToFolderButton" HorizontalAlignment="Stretch"
+                                            IsVisible="{Binding CanDownloadToFolder}"
+                                            Command="{Binding DownloadToFolderCommand}"
+                                            ToolTip.Tip="{localization:Localize Downloads.ContentDetail.DownloadToFolderTooltip}" Classes="action-secondary" MinHeight="38">
+                                        <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
+                                            <material:MaterialIcon Kind="FolderDownloadOutline" Width="{DynamicResource ActionIconSize}" Height="{DynamicResource ActionIconSize}"/>
+                                            <TextBlock Text="{localization:Localize Downloads.ContentDetail.DownloadToFolder}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+
                                     <!-- Delete Download Button (visible when stored locally) -->
                                     <Button x:Name="DeleteDownloadButton" HorizontalAlignment="Stretch"
                                             IsVisible="{Binding ShowDeleteButton}"

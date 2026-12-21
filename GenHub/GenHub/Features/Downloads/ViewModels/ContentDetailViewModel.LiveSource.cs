@@ -29,6 +29,7 @@ public partial class ContentDetailViewModel
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanExportLiveSource))]
+    [NotifyPropertyChangedFor(nameof(CanDownloadToFolder))]
     private bool _isExportingLiveSource;
 
     /// <summary>
@@ -61,6 +62,18 @@ public partial class ContentDetailViewModel
         (SelectedDownloadableItem == null || SelectedDownloadableItem.File != null) &&
         string.Equals(searchResult.ProviderName, PublisherTypeConstants.GenLauncher, StringComparison.OrdinalIgnoreCase) &&
         IsLiveExportType(SelectedDownloadableItem?.ContentType ?? SelectedContentType);
+
+    /// <summary>
+    /// Gets a value indicating whether the selected content can be downloaded or copied to a manually chosen folder.
+    /// </summary>
+    public bool CanDownloadToFolder =>
+        !IsDownloading &&
+        !IsExportingLiveSource &&
+        ((IsDownloaded && contentStorageService != null) ||
+         (!IsDownloaded &&
+          genLauncherProvider != null &&
+          (SelectedDownloadableItem == null || SelectedDownloadableItem.File != null) &&
+          string.Equals(searchResult.ProviderName, PublisherTypeConstants.GenLauncher, StringComparison.OrdinalIgnoreCase)));
 
     private static string SanitizeDirectoryName(string? name)
     {
@@ -126,7 +139,7 @@ public partial class ContentDetailViewModel
                 return;
             }
 
-            var targetDirectory = CreateLiveSourceTargetDirectory(manifest.Name);
+            var targetDirectory = await PickLiveSourceFolderAsync(manifest.Name);
             if (string.IsNullOrWhiteSpace(targetDirectory))
             {
                 notificationService.ShowError(
@@ -229,7 +242,7 @@ public partial class ContentDetailViewModel
                 return;
             }
 
-            var targetDirectory = await PickLiveSourceFolderAsync(manifest.Name);
+            var targetDirectory = CreateLiveSourceTargetDirectory(manifest.Name);
             if (string.IsNullOrWhiteSpace(targetDirectory))
             {
                 return;
@@ -320,7 +333,155 @@ public partial class ContentDetailViewModel
         }
     }
 
-    private async Task<string?> PickLiveSourceFolderAsync(string contentName)
+    /// <summary>
+    /// Downloads or copies the selected content into a manually chosen folder without registering a Live source.
+    /// </summary>
+    /// <returns>A task representing the manual download-to-folder command.</returns>
+    [RelayCommand]
+    private async Task DownloadToFolderAsync()
+    {
+        if (!CanDownloadToFolder)
+        {
+            return;
+        }
+
+        var title = GetLocalizedString("Downloads.ContentDetail.DownloadToFolderFailedTitle", "Could not download to folder");
+        try
+        {
+            ContentManifest manifest;
+            if (IsDownloaded)
+            {
+                var manifestId = SelectedDownloadableItem?.DownloadedManifestId;
+                if (string.IsNullOrWhiteSpace(manifestId))
+                {
+                    manifestId = await contentStateService.GetLocalManifestIdAsync(searchResult, _cts.Token);
+                }
+
+                if (string.IsNullOrWhiteSpace(manifestId))
+                {
+                    notificationService.ShowError(title, GetLocalizedString("Downloads.ContentDetail.DownloadToFolderFailedMessage", "Could not load the downloaded manifest."));
+                    return;
+                }
+
+                var manifestResult = await manifestPool.GetManifestAsync(ManifestId.Create(manifestId), _cts.Token);
+                if (!manifestResult.Success || manifestResult.Data == null)
+                {
+                    var error = manifestResult.FirstError ?? GetLocalizedString("Downloads.ContentDetail.DownloadToFolderFailedMessage", "Could not load the downloaded manifest.");
+                    notificationService.ShowError(title, error);
+                    return;
+                }
+
+                manifest = manifestResult.Data;
+            }
+            else
+            {
+                var targetContent = SelectedDownloadableItem?.File is { } selectedFile
+                    ? CreateFileSearchResult(selectedFile)
+                    : searchResult;
+                var manifestResult = await genLauncherProvider!.ResolveLiveContentAsync(targetContent, _cts.Token);
+                if (!manifestResult.Success || manifestResult.Data == null)
+                {
+                    var error = manifestResult.FirstError ?? GetLocalizedString("Downloads.ContentDetail.DownloadToFolderFailedMessage", "Could not resolve GenLauncher content.");
+                    notificationService.ShowError(title, error);
+                    return;
+                }
+
+                manifest = manifestResult.Data;
+            }
+
+            var targetDirectory = await PickContentFolderAsync(
+                manifest.Name,
+                "Downloads.ContentDetail.DownloadToFolderPickerTitle",
+                "Select a parent folder for this content",
+                "Downloads.ContentDetail.DownloadToFolderFailedTitle",
+                "Could not download to folder");
+            if (string.IsNullOrWhiteSpace(targetDirectory))
+            {
+                return;
+            }
+
+            IsDownloading = true;
+            DownloadProgress = 0;
+            DownloadStatusMessage = ContentConstants.StartingDownloadStatusMessage;
+            var progress = new Progress<ContentAcquisitionProgress>(item =>
+            {
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (_disposed || !IsDownloading)
+                    {
+                        return;
+                    }
+
+                    var percent = (int)Math.Round(item.ProgressPercentage);
+                    if (percent >= DownloadProgress)
+                    {
+                        DownloadProgress = percent;
+                    }
+
+                    var status = item.FormatProgressStatus();
+                    if (!string.Equals(status, DownloadStatusMessage, StringComparison.Ordinal))
+                    {
+                        DownloadStatusMessage = status;
+                    }
+                });
+            });
+
+            if (IsDownloaded)
+            {
+                var retrieved = await contentStorageService!.RetrieveContentAsync(manifest.Id, targetDirectory, _cts.Token);
+                if (!retrieved.Success)
+                {
+                    var error = retrieved.FirstError ?? GetLocalizedString("Downloads.ContentDetail.DownloadToFolderFailedMessage", "Could not copy the downloaded content.");
+                    notificationService.ShowError(title, error);
+                    return;
+                }
+            }
+            else
+            {
+                var prepared = await genLauncherProvider!.PrepareLiveContentAsync(manifest, targetDirectory, progress, _cts.Token);
+                if (!prepared.Success)
+                {
+                    var error = prepared.FirstError ?? GetLocalizedString("Downloads.ContentDetail.DownloadToFolderFailedMessage", "Could not download GenLauncher content.");
+                    notificationService.ShowError(title, error);
+                    return;
+                }
+            }
+
+            DownloadProgress = 100;
+            DownloadStatusMessage = ContentConstants.DownloadCompleteStatusMessage;
+            notificationService.ShowSuccess(
+                GetLocalizedString("Downloads.ContentDetail.DownloadToFolderSuccessTitle", "Downloaded to folder"),
+                FormatLocalizedString("Downloads.ContentDetail.DownloadToFolderSuccessMessage", "Content saved to '{0}'.", targetDirectory));
+        }
+        catch (OperationCanceledException)
+        {
+            // The detail view was closed while downloading.
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to save content to a chosen folder");
+            notificationService.ShowError(title, ex.Message);
+        }
+        finally
+        {
+            IsDownloading = false;
+        }
+    }
+
+    private Task<string?> PickLiveSourceFolderAsync(string contentName) =>
+        PickContentFolderAsync(
+            contentName,
+            "Downloads.ContentDetail.ExportLiveSourcePickerTitle",
+            "Select a parent folder for the Live source",
+            "Downloads.ContentDetail.ExportLiveSourceFailedTitle",
+            "Could not create Live source");
+
+    private async Task<string?> PickContentFolderAsync(
+        string contentName,
+        string titleKey,
+        string titleFallback,
+        string errorTitleKey,
+        string errorTitleFallback)
     {
         var lifetime = Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime;
         var topLevel = lifetime?.MainWindow == null ? null : TopLevel.GetTopLevel(lifetime.MainWindow);
@@ -331,9 +492,7 @@ public partial class ContentDetailViewModel
 
         var folders = await topLevel.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
-            Title = GetLocalizedString(
-                "Downloads.ContentDetail.ExportLiveSourcePickerTitle",
-                "Select a parent folder for the Live source"),
+            Title = GetLocalizedString(titleKey, titleFallback),
             AllowMultiple = false,
         });
         if (folders.Count == 0)
@@ -347,7 +506,7 @@ public partial class ContentDetailViewModel
             Directory.EnumerateFileSystemEntries(targetDirectory).Any())
         {
             notificationService.ShowError(
-                GetLocalizedString("Downloads.ContentDetail.ExportLiveSourceFailedTitle", "Could not create Live source"),
+                GetLocalizedString(errorTitleKey, errorTitleFallback),
                 FormatLocalizedString(
                     "Downloads.ContentDetail.ExportLiveSourceFolderNotEmpty",
                     "The destination folder '{0}' already exists and is not empty.",

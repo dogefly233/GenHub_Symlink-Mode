@@ -234,6 +234,7 @@ public partial class ContentDetailViewModel(
     [NotifyPropertyChangedFor(nameof(CanUpdate))]
     [NotifyPropertyChangedFor(nameof(CanChangeContentType))]
     [NotifyPropertyChangedFor(nameof(CanDownloadLiveSource))]
+    [NotifyPropertyChangedFor(nameof(CanDownloadToFolder))]
     private bool _isDownloading;
 
     [ObservableProperty]
@@ -252,6 +253,7 @@ public partial class ContentDetailViewModel(
     [NotifyPropertyChangedFor(nameof(CanChangeContentType))]
     [NotifyPropertyChangedFor(nameof(CanExportLiveSource))]
     [NotifyPropertyChangedFor(nameof(CanDownloadLiveSource))]
+    [NotifyPropertyChangedFor(nameof(CanDownloadToFolder))]
     private bool _isDownloaded;
 
     [ObservableProperty]
@@ -308,6 +310,7 @@ public partial class ContentDetailViewModel(
     [NotifyPropertyChangedFor(nameof(ShowSelectedTargetBanner))]
     [NotifyPropertyChangedFor(nameof(CanExportLiveSource))]
     [NotifyPropertyChangedFor(nameof(CanDownloadLiveSource))]
+    [NotifyPropertyChangedFor(nameof(CanDownloadToFolder))]
     private DownloadableItemViewModel? _selectedDownloadableItem;
 
     [ObservableProperty]
