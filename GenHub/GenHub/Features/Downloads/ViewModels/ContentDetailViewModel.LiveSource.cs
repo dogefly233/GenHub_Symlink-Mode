@@ -2,11 +2,15 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GenHub.Core.Constants;
+using GenHub.Core.Extensions;
 using GenHub.Core.Models.Content;
 using GenHub.Core.Models.Enums;
 using GenHub.Core.Models.Manifest;
+using GenHub.Core.Models.Results.Content;
 using Microsoft.Extensions.Logging;
 using System;
 using System.IO;
@@ -35,6 +39,19 @@ public partial class ContentDetailViewModel
         !IsExportingLiveSource &&
         contentStorageService != null &&
         localContentService != null &&
+        IsLiveExportType(SelectedDownloadableItem?.ContentType ?? SelectedContentType);
+
+    /// <summary>
+    /// Gets a value indicating whether the current GenLauncher content can be downloaded directly
+    /// into a loose Live source without writing CAS.
+    /// </summary>
+    public bool CanDownloadLiveSource =>
+        genLauncherProvider != null &&
+        localContentService != null &&
+        !IsDownloading &&
+        !IsDownloaded &&
+        !HasSelectedDownloadableItem &&
+        string.Equals(searchResult.ProviderName, PublisherTypeConstants.GenLauncher, StringComparison.OrdinalIgnoreCase) &&
         IsLiveExportType(SelectedDownloadableItem?.ContentType ?? SelectedContentType);
 
     private static string SanitizeDirectoryName(string? name)
@@ -157,6 +174,132 @@ public partial class ContentDetailViewModel
         finally
         {
             IsExportingLiveSource = false;
+        }
+    }
+
+    /// <summary>
+    /// Downloads GenLauncher content directly into a loose Live source folder without writing CAS.
+    /// </summary>
+    /// <returns>A task representing the direct Live download command.</returns>
+    [RelayCommand]
+    private async Task DownloadLiveSourceAsync()
+    {
+        if (!CanDownloadLiveSource)
+        {
+            return;
+        }
+
+        var title = GetLocalizedString("Downloads.ContentDetail.DownloadLiveSourceFailedTitle", "Could not download Live source");
+        try
+        {
+            var manifestResult = await genLauncherProvider!.GetValidatedContentAsync(searchResult.Id, _cts.Token);
+            if (!manifestResult.Success || manifestResult.Data == null)
+            {
+                var error = manifestResult.FirstError ?? GetLocalizedString(
+                    "Downloads.ContentDetail.DownloadLiveSourceFailedMessage",
+                    "Could not resolve GenLauncher content.");
+                notificationService.ShowError(title, error);
+                return;
+            }
+
+            var manifest = manifestResult.Data;
+            if (!IsLiveExportType(manifest.ContentType))
+            {
+                notificationService.ShowError(
+                    title,
+                    GetLocalizedString(
+                        "Downloads.ContentDetail.ExportLiveSourceUnsupported",
+                        "Only Mod, Patch, and Addon can be exported as Live sources."));
+                return;
+            }
+
+            var targetDirectory = await PickLiveSourceFolderAsync(manifest.Name);
+            if (string.IsNullOrWhiteSpace(targetDirectory))
+            {
+                return;
+            }
+
+            IsDownloading = true;
+            DownloadProgress = 0;
+            DownloadStatusMessage = ContentConstants.StartingDownloadStatusMessage;
+            var progress = new Progress<ContentAcquisitionProgress>(item =>
+            {
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (_disposed || !IsDownloading)
+                    {
+                        return;
+                    }
+
+                    var percent = (int)Math.Round(item.ProgressPercentage);
+                    if (percent >= DownloadProgress)
+                    {
+                        DownloadProgress = percent;
+                    }
+
+                    var status = item.FormatProgressStatus();
+                    if (!string.Equals(status, DownloadStatusMessage, StringComparison.Ordinal))
+                    {
+                        DownloadStatusMessage = status;
+                    }
+                });
+            });
+
+            var prepared = await genLauncherProvider.PrepareLiveContentAsync(
+                manifest,
+                targetDirectory,
+                progress,
+                _cts.Token);
+            if (!prepared.Success)
+            {
+                var error = prepared.FirstError ?? GetLocalizedString(
+                    "Downloads.ContentDetail.DownloadLiveSourceFailedMessage",
+                    "Could not download GenLauncher content.");
+                notificationService.ShowError(title, error);
+                return;
+            }
+
+            var live = await localContentService!.RegisterLiveSourceAsync(
+                targetDirectory,
+                manifest.Name,
+                manifest.ContentType,
+                manifest.TargetGame,
+                new LocalContentOptions
+                {
+                    SourceMode = ContentSourceMode.Live,
+                    NormalizeInactiveArchives = false,
+                },
+                _cts.Token);
+            if (!live.Success)
+            {
+                var error = live.FirstError ?? GetLocalizedString(
+                    "Downloads.ContentDetail.DownloadLiveSourceFailedMessage",
+                    "Could not register the downloaded folder as Live content.");
+                notificationService.ShowError(title, error);
+                return;
+            }
+
+            DownloadProgress = 100;
+            DownloadStatusMessage = ContentConstants.DownloadCompleteStatusMessage;
+            notificationService.ShowSuccess(
+                GetLocalizedString("Downloads.ContentDetail.ExportLiveSourceSuccessTitle", "Live source created"),
+                FormatLocalizedString(
+                    "Downloads.ContentDetail.ExportLiveSourceSuccessMessage",
+                    "Live source created at '{0}'.",
+                    targetDirectory));
+        }
+        catch (OperationCanceledException)
+        {
+            // The detail view was closed while downloading.
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to download GenLauncher content directly as a Live source");
+            notificationService.ShowError(title, ex.Message);
+        }
+        finally
+        {
+            IsDownloading = false;
         }
     }
 

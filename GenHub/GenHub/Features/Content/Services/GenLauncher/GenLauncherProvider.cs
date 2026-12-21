@@ -89,6 +89,33 @@ public class GenLauncherProvider(
         return await ResolveAndValidateAsync(item, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Downloads and extracts validated GenLauncher content directly into a loose Live source
+    /// directory, bypassing CAS and the snapshot manifest pool.
+    /// </summary>
+    /// <param name="manifest">The validated GenLauncher manifest.</param>
+    /// <param name="targetDirectory">The directory that will become the Live source.</param>
+    /// <param name="progress">Optional acquisition progress.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The extracted manifest, without changing CAS or the manifest pool.</returns>
+    public async Task<OperationResult<ContentManifest>> PrepareLiveContentAsync(
+        ContentManifest manifest,
+        string targetDirectory,
+        IProgress<ContentAcquisitionProgress>? progress,
+        CancellationToken cancellationToken)
+    {
+        if (Deliverer is not GenLauncherDeliverer liveDeliverer)
+        {
+            return OperationResult<ContentManifest>.CreateFailure("GenLauncher Live delivery is unavailable.");
+        }
+
+        return await liveDeliverer.DownloadToDirectoryAsync(
+            manifest,
+            targetDirectory,
+            progress,
+            cancellationToken).ConfigureAwait(false);
+    }
+
     /// <inheritdoc/>
     protected override IContentDiscoverer Discoverer => _discoverer;
 

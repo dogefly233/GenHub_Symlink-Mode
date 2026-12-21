@@ -244,6 +244,88 @@ public class GenLauncherDeliverer(
         }
     }
 
+    /// <summary>
+    /// Downloads and extracts GenLauncher content directly into a loose directory without
+    /// writing any files to CAS or storing a snapshot manifest.
+    /// </summary>
+    /// <param name="packageManifest">The unresolved package manifest.</param>
+    /// <param name="targetDirectory">The directory that will become the Live source.</param>
+    /// <param name="progress">Optional acquisition progress.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The extracted content manifest, without changing CAS or the manifest pool.</returns>
+    public async Task<OperationResult<ContentManifest>> DownloadToDirectoryAsync(
+        ContentManifest packageManifest,
+        string targetDirectory,
+        IProgress<ContentAcquisitionProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(packageManifest);
+        if (string.IsNullOrWhiteSpace(targetDirectory))
+        {
+            return OperationResult<ContentManifest>.CreateFailure("Target directory cannot be empty");
+        }
+
+        if (!ManifestVariantResolver.SupportsRuntime(packageManifest))
+        {
+            return OperationResult<ContentManifest>.CreateFailure(
+                string.Format(CultureInfo.InvariantCulture, ManifestErrorMessages.NoHostVariantForManifest, packageManifest.Id, ManifestVariantResolver.CurrentRuntimeIdentifier));
+        }
+
+        try
+        {
+            logger.LogInformation("Downloading GenLauncher package {Name} v{Version} directly to {Dir}", packageManifest.Name, packageManifest.Version, targetDirectory);
+            Directory.CreateDirectory(targetDirectory);
+
+            var filesToDownload = ManifestVariantResolver.ResolveFiles(packageManifest)
+                .Where(file => !string.IsNullOrWhiteSpace(file.DownloadUrl))
+                .ToList();
+            if (filesToDownload.Count == 0)
+            {
+                return OperationResult<ContentManifest>.CreateFailure("Manifest does not contain any downloadable files");
+            }
+
+            var downloadResult = await DownloadAllFilesAsync(packageManifest, filesToDownload, targetDirectory, progress, cancellationToken).ConfigureAwait(false);
+            if (!downloadResult.Success)
+            {
+                return OperationResult<ContentManifest>.CreateFailure(downloadResult.FirstError ?? "Failed to download files");
+            }
+
+            progress?.Report(new ContentAcquisitionProgress
+            {
+                Phase = ContentAcquisitionPhase.Extracting,
+                ProgressPercentage = 85,
+                CurrentOperation = "Extracting archives into the Live source",
+            });
+
+            var factoryResult = await manifestFactory.CreateManifestsFromExtractedContentAsync(
+                packageManifest,
+                targetDirectory,
+                cancellationToken).ConfigureAwait(false);
+            if (!factoryResult.Success || factoryResult.Data == null || factoryResult.Data.Count == 0)
+            {
+                return OperationResult<ContentManifest>.CreateFailure(factoryResult.FirstError ?? "Failed to create manifests from delivered content");
+            }
+
+            progress?.Report(new ContentAcquisitionProgress
+            {
+                Phase = ContentAcquisitionPhase.Completed,
+                ProgressPercentage = 100,
+                CurrentOperation = "Live source download complete",
+            });
+
+            return OperationResult<ContentManifest>.CreateSuccess(factoryResult.Data[0]);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error downloading GenLauncher content for Live source {Name}", packageManifest.Name);
+            return OperationResult<ContentManifest>.CreateFailure($"Failed to download GenLauncher content: {ex.Message}");
+        }
+    }
+
     private static string RedactUrl(string? url)
     {
         if (string.IsNullOrWhiteSpace(url))

@@ -4020,6 +4020,7 @@ public sealed partial class DownloadsBrowserViewModel(
                 userSettingsService: serviceProvider.GetService<IUserSettingsService>(),
                 contentStorageService: serviceProvider.GetService(typeof(IContentStorageService)) as IContentStorageService,
                 localContentService: serviceProvider.GetService(typeof(ILocalContentService)) as ILocalContentService,
+                genLauncherProvider: serviceProvider.GetService(typeof(GenHub.Features.Content.Services.GenLauncher.GenLauncherProvider)) as GenHub.Features.Content.Services.GenLauncher.GenLauncherProvider,
                 onDescriptionEnriched: (version, desc) =>
                 {
                     if (GeneralsOnlinePatchNotesHelper.VersionsMatch(item.SearchResult.Version, version))

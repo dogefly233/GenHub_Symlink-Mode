@@ -32,6 +32,7 @@ using GenHub.Core.Models.Results.Content;
 using GenHub.Features.Content.Services;
 using GenHub.Features.Content.Services.ContentDiscoverers;
 using GenHub.Features.Content.Services.GeneralsOnline;
+using GenHub.Features.Content.Services.GenLauncher;
 using GenHub.Features.Downloads.Services;
 using GenHub.Features.Downloads.Views;
 using GenHub.Features.Info.Services;
@@ -84,6 +85,7 @@ namespace GenHub.Features.Downloads.ViewModels;
 /// <param name="userSettingsService">Optional user settings service for reading the saved profile sort mode.</param>
 /// <param name="contentStorageService">Optional content storage service used to export a downloaded snapshot to a Live source folder.</param>
 /// <param name="localContentService">Optional local content service used to register an exported Live source.</param>
+/// <param name="genLauncherProvider">Optional GenLauncher provider used for direct Live-source downloads.</param>
 [SuppressMessage("Major Code Smell", "S107:Methods should not have too many parameters", Justification = "ContentDetailViewModel coordinates rich media, downloads, profile binding, and custom tabs.")]
 [SuppressMessage("Major Code Smell", "S2325:Methods and properties that don't access instance data should be static", Justification = "Properties and methods access CommunityToolkit MVVM generated instance properties.")]
 [SuppressMessage("Critical Code Smell", "S3776:Cognitive Complexity of methods should not be too high", Justification = "Content detail ViewModel coordinates complex UI state, downloads, and multiple catalog sources.")]
@@ -115,7 +117,8 @@ public partial class ContentDetailViewModel(
     Action<string, string>? onDescriptionEnriched = null,
     IUserSettingsService? userSettingsService = null,
     IContentStorageService? contentStorageService = null,
-    ILocalContentService? localContentService = null) : ObservableObject, IDisposable
+    ILocalContentService? localContentService = null,
+    GenLauncherProvider? genLauncherProvider = null) : ObservableObject, IDisposable
 {
     // ===== Constants =====
 
@@ -228,6 +231,7 @@ public partial class ContentDetailViewModel(
     [NotifyPropertyChangedFor(nameof(CanDownload))]
     [NotifyPropertyChangedFor(nameof(CanUpdate))]
     [NotifyPropertyChangedFor(nameof(CanChangeContentType))]
+    [NotifyPropertyChangedFor(nameof(CanDownloadLiveSource))]
     private bool _isDownloading;
 
     [ObservableProperty]
@@ -245,6 +249,7 @@ public partial class ContentDetailViewModel(
     [NotifyPropertyChangedFor(nameof(ShowDeleteButton))]
     [NotifyPropertyChangedFor(nameof(CanChangeContentType))]
     [NotifyPropertyChangedFor(nameof(CanExportLiveSource))]
+    [NotifyPropertyChangedFor(nameof(CanDownloadLiveSource))]
     private bool _isDownloaded;
 
     [ObservableProperty]
@@ -277,6 +282,7 @@ public partial class ContentDetailViewModel(
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ContentType))]
     [NotifyPropertyChangedFor(nameof(CanExportLiveSource))]
+    [NotifyPropertyChangedFor(nameof(CanDownloadLiveSource))]
     private ContentType _selectedContentType = searchResult.ContentType == ContentType.UnknownContentType
         ? ContentType.Mod
         : searchResult.ContentType;
@@ -299,6 +305,7 @@ public partial class ContentDetailViewModel(
     [NotifyPropertyChangedFor(nameof(HasSelectedDownloadableItem))]
     [NotifyPropertyChangedFor(nameof(ShowSelectedTargetBanner))]
     [NotifyPropertyChangedFor(nameof(CanExportLiveSource))]
+    [NotifyPropertyChangedFor(nameof(CanDownloadLiveSource))]
     private DownloadableItemViewModel? _selectedDownloadableItem;
 
     [ObservableProperty]
