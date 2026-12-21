@@ -187,7 +187,8 @@
                 </Button>
             </Grid>
 
-            <Border x:Name="ContentChecklist" Classes="section-card">
+            <Grid ColumnDefinitions="*,240">
+                <Border Grid.Column="0" x:Name="ContentChecklist" Classes="section-card" Margin="0,0,16,0">
                 <StackPanel>
                     <TextBlock Classes="row-hint" Margin="20,16"
                                Text="{localization:Localize GameProfiles.Content.Empty}">
@@ -255,7 +256,31 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
-            </Border>
+                </Border>
+
+                <Border Grid.Column="1" Classes="section-card" Padding="16" VerticalAlignment="Top">
+                    <StackPanel Spacing="12">
+                        <TextBlock Classes="row-label" Text="{localization:Localize GameProfiles.Content.SummaryTitle}" />
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="{Binding EnabledContent.Count}"
+                                       FontSize="30"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimary}" />
+                            <TextBlock Classes="row-hint" Text="{localization:Localize GameProfiles.Content.EnabledCountLabel}" />
+                        </StackPanel>
+                        <TextBlock Classes="row-hint" Text="{localization:Localize GameProfiles.Content.SummaryHint}" TextWrapping="Wrap" />
+                        <Border Height="1" Background="{DynamicResource BorderBrush}" />
+                        <Button Classes="action-secondary"
+                                Command="{Binding AddLocalContentCommand}"
+                                HorizontalAlignment="Stretch">
+                            <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                                <material:MaterialIcon Kind="FolderPlusOutline" />
+                                <TextBlock Text="{localization:Localize GameProfiles.Content.AddLocalButton}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+            </Grid>
         </StackPanel>
     </ScrollViewer>
 </UserControl>
