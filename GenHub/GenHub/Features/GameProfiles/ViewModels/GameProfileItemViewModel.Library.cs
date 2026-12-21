@@ -1,15 +1,21 @@
+using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GenHub.Core.Constants;
 using GenHub.Core.Interfaces.GameProfiles;
+using GenHub.Core.Interfaces.Manifest;
 using GenHub.Core.Models.Enums;
 using GenHub.Core.Models.GameProfile;
+using GenHub.Core.Models.Manifest;
 using GenHub.Infrastructure.Converters;
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace GenHub.Features.GameProfiles.ViewModels;
 
@@ -18,6 +24,17 @@ namespace GenHub.Features.GameProfiles.ViewModels;
 /// </summary>
 public partial class GameProfileItemViewModel
 {
+    private IContentManifestPool? _manifestPool;
+
+    [ObservableProperty]
+    private bool _isEnabledContentPanelOpen;
+
+    /// <summary>Gets the enabled non-engine content entries shown in the inline details panel.</summary>
+    public ObservableCollection<EnabledContentInfo> EnabledContentItems { get; } = [];
+
+    /// <summary>Gets a value indicating whether the enabled-content panel has content names to show.</summary>
+    public bool HasEnabledContentItems => EnabledContentItems.Count > 0;
+
     /// <summary>
     /// Gets the game name without replacing the user's profile name.
     /// </summary>
@@ -136,6 +153,41 @@ public partial class GameProfileItemViewModel
     public string LibraryDescription => LibraryProfile.Description ?? string.Empty;
 
     /// <summary>
+    /// Loads display names for enabled content entries and fills an immediate manifest-id fallback.
+    /// </summary>
+    /// <param name="manifestPool">The content manifest pool, when available.</param>
+    /// <returns>A task representing the lookup.</returns>
+    public async Task RefreshEnabledContentItemsAsync(IContentManifestPool? manifestPool)
+    {
+        _manifestPool = manifestPool;
+        var ids = LibraryProfile.EnabledContentIds ?? [];
+        ReplaceEnabledContentItems(BuildEnabledContentItems(ids, null));
+        if (manifestPool == null)
+        {
+            return;
+        }
+
+        try
+        {
+            var manifestsResult = await manifestPool.GetAllManifestsAsync();
+            if (!manifestsResult.Success || manifestsResult.Data == null)
+            {
+                return;
+            }
+
+            var manifests = manifestsResult.Data
+                .Where(manifest => manifest != null)
+                .GroupBy(manifest => manifest.Id.Value, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
+            ReplaceEnabledContentItems(BuildEnabledContentItems(ids, manifests));
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException)
+        {
+            Debug.WriteLine($"Could not load enabled content names: {ex.Message}");
+        }
+    }
+
+    /// <summary>
     /// Gets the latest saved profile snapshot behind the library captions.
     /// </summary>
     internal IGameProfile LibraryProfile => _libraryProfile ?? Profile;
@@ -207,6 +259,14 @@ public partial class GameProfileItemViewModel
     private static bool IsOtherContentType(string contentType) =>
         contentType is not ("gameclient" or "gameinstallation" or "mod" or "patch" or "addon" or "skin" or "languagepack");
 
+    private static string GetFallbackContentName(string manifestId)
+    {
+        var segments = manifestId.Split('.');
+        return segments.Length > 0 && !string.IsNullOrWhiteSpace(segments[^1])
+            ? segments[^1]
+            : manifestId;
+    }
+
     private static void OpenFolder(string directory)
     {
         try
@@ -217,6 +277,58 @@ public partial class GameProfileItemViewModel
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException)
         {
             Debug.WriteLine($"Could not open profile folder '{directory}': {ex.Message}");
+        }
+    }
+
+    private IReadOnlyList<EnabledContentInfo> BuildEnabledContentItems(
+        IReadOnlyList<string> ids,
+        IReadOnlyDictionary<string, ContentManifest>? manifests)
+    {
+        var items = new List<EnabledContentInfo>();
+        foreach (var id in ids)
+        {
+            var contentType = GetEnabledContentType(id);
+            if (contentType is "gameclient" or "gameinstallation")
+            {
+                continue;
+            }
+
+            var name = manifests != null && manifests.TryGetValue(id, out var manifest) && !string.IsNullOrWhiteSpace(manifest.Name)
+                ? manifest.Name
+                : GetFallbackContentName(id);
+            items.Add(new EnabledContentInfo(name, GetEnabledContentKind(contentType)));
+        }
+
+        return items;
+    }
+
+    private string GetEnabledContentKind(string contentType) => contentType switch
+    {
+        "mod" or "patch" => GetLibraryText("GameProfiles.Library.Summary.Mods", "Mod"),
+        "addon" or "skin" or "languagepack" => GetLibraryText("GameProfiles.Library.Summary.Addons", "Add-ons"),
+        _ => GetLibraryText("GameProfiles.Library.Summary.Other", "Other"),
+    };
+
+    private void ReplaceEnabledContentItems(IReadOnlyList<EnabledContentInfo> items)
+    {
+        void Apply()
+        {
+            EnabledContentItems.Clear();
+            foreach (var item in items)
+            {
+                EnabledContentItems.Add(item);
+            }
+
+            OnPropertyChanged(nameof(HasEnabledContentItems));
+        }
+
+        if (Dispatcher.UIThread.CheckAccess())
+        {
+            Apply();
+        }
+        else
+        {
+            Dispatcher.UIThread.Post(Apply);
         }
     }
 

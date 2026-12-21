@@ -1,8 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Interactivity;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GenHub.Core.Constants;
 using GenHub.Features.GameProfiles.ViewModels;
@@ -19,13 +17,6 @@ namespace GenHub.Features.GameProfiles.Views;
 /// </summary>
 public partial class GameProfileLauncherView : UserControl
 {
-    private readonly DispatcherTimer _enabledContentCloseTimer = new()
-    {
-        Interval = TimeSpan.FromMilliseconds(180),
-    };
-
-    private bool _enabledContentPinned;
-
     /// <summary>
     /// Initializes a new instance of the <see cref="GameProfileLauncherView"/> class.
     /// </summary>
@@ -35,7 +26,6 @@ public partial class GameProfileLauncherView : UserControl
         AddHandler(DragDrop.DropEvent, OnDrop);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DoubleTappedEvent, OnProfileRowDoubleTapped);
-        _enabledContentCloseTimer.Tick += OnEnabledContentCloseTimerTick;
     }
 
     /// <summary>
@@ -120,47 +110,6 @@ public partial class GameProfileLauncherView : UserControl
         if (!profile.IsProcessRunning && !profile.IsPreparingWorkspace && profile.LaunchProfileCommand.CanExecute(null))
         {
             profile.LaunchProfileCommand.Execute(null);
-        }
-    }
-
-    private void OnEnabledContentPointerEntered(object? sender, PointerEventArgs e)
-    {
-        _enabledContentCloseTimer.Stop();
-        SetEnabledContentDrawerOpen(true);
-    }
-
-    private void OnEnabledContentPointerExited(object? sender, PointerEventArgs e)
-    {
-        if (_enabledContentPinned)
-        {
-            return;
-        }
-
-        _enabledContentCloseTimer.Stop();
-        _enabledContentCloseTimer.Start();
-    }
-
-    private void OnEnabledContentTriggerClicked(object? sender, RoutedEventArgs e)
-    {
-        _enabledContentCloseTimer.Stop();
-        _enabledContentPinned = !_enabledContentPinned;
-        SetEnabledContentDrawerOpen(_enabledContentPinned);
-    }
-
-    private void OnEnabledContentCloseTimerTick(object? sender, EventArgs e)
-    {
-        _enabledContentCloseTimer.Stop();
-        if (!_enabledContentPinned)
-        {
-            SetEnabledContentDrawerOpen(false);
-        }
-    }
-
-    private void SetEnabledContentDrawerOpen(bool open)
-    {
-        if (this.FindControl<Border>("EnabledContentDrawer") is { } drawer)
-        {
-            drawer.Classes.Set("open", open);
         }
     }
 

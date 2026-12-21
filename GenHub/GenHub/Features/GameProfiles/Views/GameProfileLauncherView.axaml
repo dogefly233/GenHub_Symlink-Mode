@@ -1,22 +1,4 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:controls="clr-namespace:GenHub.Common.Controls" xmlns:views="clr-namespace:GenHub.Features.GameProfiles.Views" xmlns:vm="clr-namespace:GenHub.Features.GameProfiles.ViewModels" xmlns:enums="clr-namespace:GenHub.Core.Models.Enums;assembly=GenHub.Core" xmlns:localization="clr-namespace:GenHub.Common.Markup" xmlns:constants="clr-namespace:GenHub.Core.Constants;assembly=GenHub.Core" xmlns:material="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia" x:Class="GenHub.Features.GameProfiles.Views.GameProfileLauncherView" x:DataType="vm:GameProfileLauncherViewModel" x:CompileBindings="True" x:Name="ProfileLibrary" DragDrop.AllowDrop="True" Background="{DynamicResource SurfaceBackgroundBrush}">
-    <UserControl.Styles>
-        <Style Selector="Border.enabled-content-drawer">
-            <Setter Property="Opacity" Value="0"/>
-            <Setter Property="IsHitTestVisible" Value="False"/>
-            <Setter Property="RenderTransform" Value="translate(-18px, 0px)"/>
-            <Setter Property="Transitions">
-                <Transitions>
-                    <DoubleTransition Property="Opacity" Duration="0:0:0.18"/>
-                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2"/>
-                </Transitions>
-            </Setter>
-        </Style>
-        <Style Selector="Border.enabled-content-drawer.open">
-            <Setter Property="Opacity" Value="1"/>
-            <Setter Property="IsHitTestVisible" Value="True"/>
-            <Setter Property="RenderTransform" Value="translate(0px, 0px)"/>
-        </Style>
-    </UserControl.Styles>
     <Panel>
         <controls:SidebarLayout x:Name="ProfileLibraryLayout" IsVisible="{Binding IsLibraryLayout}" PaneTitle="{Binding LibraryProfileCount}" PaneTitleForeground="{DynamicResource TextSecondaryBrush}" IsPaneCollapsible="False" ItemsSource="{Binding LibraryProfiles}" SelectedItem="{Binding DisplayedProfile, Mode=TwoWay}" OpenPaneLength="260" MinPaneLength="220" MaxPaneLength="360">
             <controls:SidebarLayout.PaneHeader>
@@ -125,7 +107,7 @@
                         </Border>
 
                         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                            <StackPanel Margin="54,28,30,28" Spacing="16">
+                            <StackPanel Margin="30,28,30,28" Spacing="16">
                                 <Grid DataContext="{Binding DisplayedProfile}" x:DataType="vm:GameProfileItemViewModel" ColumnDefinitions="Auto,*">
                                     <Border Width="72" Height="72" CornerRadius="16"
                                             Background="#55000000" BorderBrush="#40FFFFFF" BorderThickness="1"
@@ -140,7 +122,7 @@
                                             </Border>
                                             <TextBlock Text="{Binding LibraryHeaderMetadata}" Classes="library-secondary" VerticalAlignment="Center" IsVisible="{Binding LibraryHeaderMetadata, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                         </StackPanel>
-                                        <TextBlock Text="{Binding LibraryDescription}" Classes="library-secondary" TextWrapping="Wrap" IsVisible="{Binding LibraryDescription, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        <TextBlock Text="{Binding LibraryDescription}" Classes="library-secondary" FontSize="16" LineHeight="22" TextWrapping="Wrap" IsVisible="{Binding LibraryDescription, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                                     </StackPanel>
                                 </Grid>
 
@@ -182,6 +164,10 @@
                                 </Grid>
 
                                 <WrapPanel DataContext="{Binding DisplayedProfile}" x:DataType="vm:GameProfileItemViewModel" Orientation="Horizontal">
+                                    <ToggleButton IsChecked="{Binding IsEnabledContentPanelOpen, Mode=TwoWay}"
+                                                  Classes="action-secondary library-action"
+                                                  Content="{localization:Localize GameProfiles.Library.EnabledContentTitle}"
+                                                  Margin="0,0,8,8" />
                                     <Button Classes="action-secondary library-action" Command="{Binding OpenGameFolderCommand}" Margin="0,0,8,8">
                                         <TextBlock Text="{localization:Localize GameProfiles.Library.OpenGameFolder}" />
                                     </Button>
@@ -195,53 +181,55 @@
                                         <TextBlock Text="{localization:Localize GameProfiles.Library.OpenDataFolder}" />
                                     </Button>
                                 </WrapPanel>
+
+                                <Border IsVisible="{Binding DisplayedProfile.IsEnabledContentPanelOpen}"
+                                        Background="#99000000" BorderBrush="#40FFFFFF" BorderThickness="1"
+                                        CornerRadius="12" Padding="18,16">
+                                    <StackPanel DataContext="{Binding DisplayedProfile}" x:DataType="vm:GameProfileItemViewModel" Spacing="12">
+                                        <TextBlock Text="{localization:Localize GameProfiles.Library.EnabledContentTitle}"
+                                                   FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
+                                        <Grid ColumnDefinitions="*,*,*,*">
+                                            <StackPanel Grid.Column="0" Spacing="2">
+                                                <TextBlock Text="{localization:Localize GameProfiles.Library.Summary.Engine}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" />
+                                                <TextBlock Text="{Binding LibraryGameName}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding LibraryGameName}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Margin="14,0,0,0" Spacing="2">
+                                                <TextBlock Text="{localization:Localize GameProfiles.Library.Summary.Mods}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" />
+                                                <TextBlock Text="{Binding LibraryModCount}" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Margin="14,0,0,0" Spacing="2">
+                                                <TextBlock Text="{localization:Localize GameProfiles.Library.Summary.Addons}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" />
+                                                <TextBlock Text="{Binding LibraryAddonCount}" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="3" Margin="14,0,0,0" Spacing="2">
+                                                <TextBlock Text="{localization:Localize GameProfiles.Library.Summary.Other}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" />
+                                                <TextBlock Text="{Binding LibraryOtherContentCount}" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <Border Height="1" Background="#40FFFFFF" />
+                                        <ItemsControl ItemsSource="{Binding EnabledContentItems}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:EnabledContentInfo">
+                                                    <Grid ColumnDefinitions="*,Auto" Margin="0,4">
+                                                        <TextBlock Text="{Binding Name}"
+                                                                   FontSize="13"
+                                                                   Foreground="{DynamicResource TextPrimary}"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   ToolTip.Tip="{Binding Name}" />
+                                                        <TextBlock Grid.Column="1"
+                                                                   Text="{Binding Kind}"
+                                                                   FontSize="11"
+                                                                   Foreground="{DynamicResource TextSecondary}"
+                                                                   Margin="12,0,0,0" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
                         </ScrollViewer>
 
-                        <Button x:Name="EnabledContentTrigger"
-                                HorizontalAlignment="Left" VerticalAlignment="Center"
-                                Classes="action-secondary" Padding="6,10" MinWidth="34" MinHeight="60"
-                                ToolTip.Tip="{localization:Localize GameProfiles.Library.EnabledContentTitle}"
-                                AutomationProperties.Name="{localization:Localize GameProfiles.Library.EnabledContentTitle}"
-                                PointerEntered="OnEnabledContentPointerEntered"
-                                PointerExited="OnEnabledContentPointerExited"
-                                Click="OnEnabledContentTriggerClicked">
-                            <material:MaterialIcon Kind="ChevronRight" Width="16" Height="16" />
-                        </Button>
-
-                        <Border x:Name="EnabledContentDrawer"
-                                Classes="enabled-content-drawer"
-                                HorizontalAlignment="Left" VerticalAlignment="Top"
-                                Width="300" MaxHeight="360" Margin="44,96,0,0"
-                                Background="#E6000000" BorderBrush="#40FFFFFF" BorderThickness="1"
-                                CornerRadius="12" Padding="18,16"
-                                PointerEntered="OnEnabledContentPointerEntered"
-                                PointerExited="OnEnabledContentPointerExited">
-                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                                <StackPanel DataContext="{Binding DisplayedProfile}" x:DataType="vm:GameProfileItemViewModel" Spacing="12">
-                                    <TextBlock Text="{localization:Localize GameProfiles.Library.EnabledContentTitle}"
-                                               FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
-                                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto">
-                                        <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,8,12" Spacing="2">
-                                            <TextBlock Text="{localization:Localize GameProfiles.Library.Summary.Engine}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" />
-                                            <TextBlock Text="{Binding LibraryGameName}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding LibraryGameName}" />
-                                        </StackPanel>
-                                        <StackPanel Grid.Row="0" Grid.Column="1" Margin="8,0,0,12" Spacing="2">
-                                            <TextBlock Text="{localization:Localize GameProfiles.Library.Summary.Mods}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" />
-                                            <TextBlock Text="{Binding LibraryModCount}" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
-                                        </StackPanel>
-                                        <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,8,0" Spacing="2">
-                                            <TextBlock Text="{localization:Localize GameProfiles.Library.Summary.Addons}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" />
-                                            <TextBlock Text="{Binding LibraryAddonCount}" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
-                                        </StackPanel>
-                                        <StackPanel Grid.Row="1" Grid.Column="1" Margin="8,0,0,0" Spacing="2">
-                                            <TextBlock Text="{localization:Localize GameProfiles.Library.Summary.Other}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" />
-                                            <TextBlock Text="{Binding LibraryOtherContentCount}" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
-                                        </StackPanel>
-                                    </Grid>
-                                </StackPanel>
-                            </ScrollViewer>
-                        </Border>
                     </Grid>
             </Grid>
         </controls:SidebarLayout>

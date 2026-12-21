@@ -722,6 +722,10 @@ public partial class GameProfileItemViewModel : ViewModelBase
 
         // Notify UI of all property changes
         NotifyAllPropertiesChanged();
+        if (_manifestPool != null)
+        {
+            _ = RefreshEnabledContentItemsAsync(_manifestPool);
+        }
     }
 
     /// <summary>

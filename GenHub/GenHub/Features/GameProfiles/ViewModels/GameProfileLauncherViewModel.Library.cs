@@ -127,6 +127,11 @@ public partial class GameProfileLauncherViewModel
 
     private void RefreshDisplayedProfile()
     {
+        foreach (var profile in Profiles.OfType<GameProfileItemViewModel>())
+        {
+            profile.IsEnabledContentPanelOpen = false;
+        }
+
         OnPropertyChanged(nameof(DisplayedProfile));
         OnPropertyChanged(nameof(HasDisplayedProfile));
         OnPropertyChanged(nameof(IsLibraryEmpty));
