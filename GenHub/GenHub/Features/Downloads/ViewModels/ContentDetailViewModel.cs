@@ -5599,19 +5599,9 @@ public partial class ContentDetailViewModel(
             return;
         }
 
-        if (IsLiveDownloadSelected)
+        if (IsLiveDownloadSelected && CanDownloadLiveSource)
         {
-            if (CanDownloadLiveSource)
-            {
-                await DownloadLiveSourceAsync();
-            }
-            else
-            {
-                notificationService.ShowError(
-                    GetLocalizedString("Downloads.ContentDetail.DownloadLiveSourceFailedTitle", "Could not download Live source"),
-                    GetLocalizedString("Downloads.ContentDetail.LiveDownloadOptionUnavailable", "Live download is not available for this content or the Live source directory is not configured."));
-            }
-
+            await DownloadLiveSourceAsync();
             return;
         }
 

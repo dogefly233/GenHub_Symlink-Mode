@@ -259,6 +259,8 @@ public partial class ContentDetailViewModel
         }
 
         var title = GetLocalizedString("Downloads.ContentDetail.DownloadLiveSourceFailedTitle", "Could not download Live source");
+        string? targetDirectory = null;
+        var liveRegistrationCompleted = false;
         try
         {
             var targetContent = SelectedDownloadableItem?.File is { } selectedFile
@@ -285,7 +287,7 @@ public partial class ContentDetailViewModel
                 return;
             }
 
-            var targetDirectory = CreateLiveSourceTargetDirectory(manifest.Name);
+            targetDirectory = CreateLiveSourceTargetDirectory(manifest.Name);
             if (string.IsNullOrWhiteSpace(targetDirectory))
             {
                 return;
@@ -353,6 +355,7 @@ public partial class ContentDetailViewModel
 
             DownloadProgress = 100;
             DownloadStatusMessage = ContentConstants.DownloadCompleteStatusMessage;
+            liveRegistrationCompleted = true;
             notificationService.ShowSuccess(
                 GetLocalizedString("Downloads.ContentDetail.ExportLiveSourceSuccessTitle", "Live source created"),
                 FormatLocalizedString(
@@ -371,6 +374,20 @@ public partial class ContentDetailViewModel
         }
         finally
         {
+            if (!liveRegistrationCompleted &&
+                !string.IsNullOrWhiteSpace(targetDirectory) &&
+                Directory.Exists(targetDirectory))
+            {
+                try
+                {
+                    Directory.Delete(targetDirectory, recursive: true);
+                }
+                catch (Exception cleanupException)
+                {
+                    logger.LogWarning(cleanupException, "Could not remove incomplete Live source folder {Directory}", targetDirectory);
+                }
+            }
+
             IsDownloading = false;
         }
     }

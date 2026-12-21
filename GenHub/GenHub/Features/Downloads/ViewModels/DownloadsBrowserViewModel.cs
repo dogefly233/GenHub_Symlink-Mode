@@ -253,7 +253,8 @@ public sealed partial class DownloadsBrowserViewModel(
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(LiveModeStatusText))]
-    private bool _isLiveModeEnabled = userSettingsService?.Get().DownloadGenLauncherAsLive ?? false;
+    private bool _isLiveModeEnabled =
+        (userSettingsService ?? serviceProvider.GetService<IUserSettingsService>())?.Get().DownloadGenLauncherAsLive ?? false;
 
     [ObservableProperty]
     private int _currentPage = 1;
