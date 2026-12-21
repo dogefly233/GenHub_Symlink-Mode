@@ -148,6 +148,15 @@ public class ConfigurationProviderService(
     }
 
     /// <inheritdoc />
+    public string GetLiveSourceDirectory()
+    {
+        var configured = _userSettings.Get().LiveSourceDirectory;
+        return string.IsNullOrWhiteSpace(configured)
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "GenHub", "LiveSources")
+            : configured;
+    }
+
+    /// <inheritdoc />
     public int GetDownloadTimeoutSeconds()
     {
         var settings = _userSettings.Get();

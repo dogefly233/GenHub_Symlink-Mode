@@ -49,6 +49,12 @@ public interface IConfigurationProviderService
     string GetDownloadStagingDirectory();
 
     /// <summary>
+    /// Gets the root directory used for direct Live-source downloads.
+    /// </summary>
+    /// <returns>The configured Live source root, or the Documents default.</returns>
+    string GetLiveSourceDirectory();
+
+    /// <summary>
     /// Gets the effective download timeout in seconds.
     /// </summary>
     /// <returns>The download timeout in seconds.</returns>

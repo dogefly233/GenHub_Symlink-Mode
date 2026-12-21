@@ -1343,18 +1343,6 @@
                     <!-- Action Card -->
                     <Border Background="{DynamicResource CardBackground}" CornerRadius="12" Padding="20">
                         <StackPanel Spacing="16">
-                            <!-- Directly download GenLauncher content into a loose Live source -->
-                            <Button x:Name="DownloadLiveSourceButton" HorizontalAlignment="Stretch"
-                                    IsVisible="{Binding CanDownloadLiveSource}"
-                                    Command="{Binding DownloadLiveSourceCommand}"
-                                    ToolTip.Tip="{localization:Localize Downloads.ContentDetail.DownloadLiveSourceTooltip}"
-                                    Classes="action-secondary" MinHeight="48">
-                                <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
-                                    <material:MaterialIcon Kind="FolderPlusOutline" Width="{DynamicResource ActionIconSize}" Height="{DynamicResource ActionIconSize}"/>
-                                    <TextBlock Text="{localization:Localize Downloads.ContentDetail.DownloadLiveSource}" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-
                             <!-- Download Button (visible when not downloaded and not update available) -->
                             <Button HorizontalAlignment="Stretch"
                                     IsVisible="{Binding ShowDownloadButton}"
@@ -1366,6 +1354,13 @@
                                     <TextBlock Text="{localization:Localize Downloads.ContentDetail.DownloadNow}" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
+
+                            <CheckBox x:Name="LiveDownloadOption"
+                                      IsVisible="{Binding CanDownloadLiveSource}"
+                                      IsChecked="{Binding IsLiveDownloadSelected}"
+                                      Content="{localization:Localize Downloads.ContentDetail.LiveDownloadOption}"
+                                      ToolTip.Tip="{localization:Localize Downloads.ContentDetail.LiveDownloadOptionTooltip}"
+                                      Foreground="{DynamicResource TextPrimary}"/>
 
                             <!-- Update Button (visible when update is available) -->
                             <Button x:Name="UpdateButton" HorizontalAlignment="Stretch"

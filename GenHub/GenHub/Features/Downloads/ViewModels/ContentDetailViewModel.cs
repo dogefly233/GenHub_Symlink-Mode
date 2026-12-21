@@ -86,6 +86,7 @@ namespace GenHub.Features.Downloads.ViewModels;
 /// <param name="contentStorageService">Optional content storage service used to export a downloaded snapshot to a Live source folder.</param>
 /// <param name="localContentService">Optional local content service used to register an exported Live source.</param>
 /// <param name="genLauncherProvider">Optional GenLauncher provider used for direct Live-source downloads.</param>
+/// <param name="configurationProvider">Optional configuration provider supplying the Live source directory.</param>
 [SuppressMessage("Major Code Smell", "S107:Methods should not have too many parameters", Justification = "ContentDetailViewModel coordinates rich media, downloads, profile binding, and custom tabs.")]
 [SuppressMessage("Major Code Smell", "S2325:Methods and properties that don't access instance data should be static", Justification = "Properties and methods access CommunityToolkit MVVM generated instance properties.")]
 [SuppressMessage("Critical Code Smell", "S3776:Cognitive Complexity of methods should not be too high", Justification = "Content detail ViewModel coordinates complex UI state, downloads, and multiple catalog sources.")]
@@ -118,7 +119,8 @@ public partial class ContentDetailViewModel(
     IUserSettingsService? userSettingsService = null,
     IContentStorageService? contentStorageService = null,
     ILocalContentService? localContentService = null,
-    GenLauncherProvider? genLauncherProvider = null) : ObservableObject, IDisposable
+    GenLauncherProvider? genLauncherProvider = null,
+    IConfigurationProviderService? configurationProvider = null) : ObservableObject, IDisposable
 {
     // ===== Constants =====
 
@@ -5587,6 +5589,22 @@ public partial class ContentDetailViewModel(
         if (HasBundleComponents)
         {
             await DownloadBundleComponentsAsync(cancellationToken);
+            return;
+        }
+
+        if (IsLiveDownloadSelected)
+        {
+            if (CanDownloadLiveSource)
+            {
+                await DownloadLiveSourceAsync();
+            }
+            else
+            {
+                notificationService.ShowError(
+                    GetLocalizedString("Downloads.ContentDetail.DownloadLiveSourceFailedTitle", "Could not download Live source"),
+                    GetLocalizedString("Downloads.ContentDetail.LiveDownloadOptionUnavailable", "Live download is not available for this content or the Live source directory is not configured."));
+            }
+
             return;
         }
 

@@ -907,6 +907,10 @@ public class MockConfigurationProviderService : IConfigurationProviderService
         Path.Combine(Path.GetTempPath(), "GenHub", "Staging");
 
     /// <inheritdoc/>
+    public string GetLiveSourceDirectory() =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "GenHub", "LiveSources");
+
+    /// <inheritdoc/>
     public int GetDownloadTimeoutSeconds() => 300;
 
     /// <inheritdoc/>

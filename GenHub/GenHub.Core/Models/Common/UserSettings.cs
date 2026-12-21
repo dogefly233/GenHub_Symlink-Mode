@@ -91,6 +91,11 @@ public class UserSettings
     /// </summary>
     public string? DownloadStagingDirectory { get; set; }
 
+    /// <summary>
+    /// Gets or sets the root directory used when downloading content directly as a Live source.
+    /// </summary>
+    public string? LiveSourceDirectory { get; set; }
+
     /// <summary>Gets or sets the user-agent string for downloads.</summary>
     public string? DownloadUserAgent { get; set; } = GenHub.Core.Constants.ApiConstants.DefaultUserAgent;
 
@@ -272,6 +277,7 @@ public class UserSettings
             DownloadBufferSize = DownloadBufferSize,
             DownloadTimeoutSeconds = DownloadTimeoutSeconds,
             DownloadStagingDirectory = DownloadStagingDirectory,
+            LiveSourceDirectory = LiveSourceDirectory,
             DownloadUserAgent = DownloadUserAgent,
             SettingsFilePath = SettingsFilePath,
             CachePath = CachePath,

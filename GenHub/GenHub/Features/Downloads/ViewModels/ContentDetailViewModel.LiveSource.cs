@@ -32,6 +32,12 @@ public partial class ContentDetailViewModel
     private bool _isExportingLiveSource;
 
     /// <summary>
+    /// Gets or sets a value indicating whether the primary download action should create a Live source.
+    /// </summary>
+    [ObservableProperty]
+    private bool _isLiveDownloadSelected;
+
+    /// <summary>
     /// Gets a value indicating whether the selected downloaded content can be exported as a Live source.
     /// </summary>
     public bool CanExportLiveSource =>
@@ -48,6 +54,8 @@ public partial class ContentDetailViewModel
     public bool CanDownloadLiveSource =>
         genLauncherProvider != null &&
         localContentService != null &&
+        configurationProvider != null &&
+        !string.IsNullOrWhiteSpace(configurationProvider.GetLiveSourceDirectory()) &&
         !IsDownloading &&
         !IsDownloaded &&
         (SelectedDownloadableItem == null || SelectedDownloadableItem.File != null) &&
@@ -118,9 +126,14 @@ public partial class ContentDetailViewModel
                 return;
             }
 
-            var targetDirectory = await PickLiveSourceFolderAsync(manifest.Name);
+            var targetDirectory = CreateLiveSourceTargetDirectory(manifest.Name);
             if (string.IsNullOrWhiteSpace(targetDirectory))
             {
+                notificationService.ShowError(
+                    title,
+                    GetLocalizedString(
+                        "Downloads.ContentDetail.LiveDownloadOptionUnavailable",
+                        "Live download is not available for this content or the Live source directory is not configured."));
                 return;
             }
 
@@ -284,6 +297,7 @@ public partial class ContentDetailViewModel
 
             DownloadProgress = 100;
             DownloadStatusMessage = ContentConstants.DownloadCompleteStatusMessage;
+            IsLiveDownloadSelected = false;
             notificationService.ShowSuccess(
                 GetLocalizedString("Downloads.ContentDetail.ExportLiveSourceSuccessTitle", "Live source created"),
                 FormatLocalizedString(
@@ -343,5 +357,29 @@ public partial class ContentDetailViewModel
 
         Directory.CreateDirectory(targetDirectory);
         return targetDirectory;
+    }
+
+    private string? CreateLiveSourceTargetDirectory(string contentName)
+    {
+        var root = configurationProvider?.GetLiveSourceDirectory();
+        if (string.IsNullOrWhiteSpace(root))
+        {
+            return null;
+        }
+
+        var parent = Path.GetFullPath(root);
+        Directory.CreateDirectory(parent);
+        var baseName = SanitizeDirectoryName(contentName);
+        var candidate = Path.Combine(parent, baseName);
+        var suffix = 2;
+        while (Directory.Exists(candidate) &&
+               Directory.EnumerateFileSystemEntries(candidate).Any())
+        {
+            candidate = Path.Combine(parent, $"{baseName}-{suffix}");
+            suffix++;
+        }
+
+        Directory.CreateDirectory(candidate);
+        return candidate;
     }
 }
