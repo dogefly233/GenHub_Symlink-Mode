@@ -1,8 +1,14 @@
+using CommunityToolkit.Mvvm.Input;
 using GenHub.Core.Constants;
 using GenHub.Core.Interfaces.GameProfiles;
+using GenHub.Core.Models.Enums;
 using GenHub.Infrastructure.Converters;
 using System;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
+using System.IO;
+using System.Linq;
 
 namespace GenHub.Features.GameProfiles.ViewModels;
 
@@ -90,6 +96,28 @@ public partial class GameProfileItemViewModel
         : GetLibraryText("GameProfiles.Library.LocalLaunch", "Local launch");
 
     /// <summary>
+    /// Gets the number of enabled mod/patch entries in this profile.
+    /// </summary>
+    public int LibraryModCount => CountEnabledContentTypes("mod", "patch");
+
+    /// <summary>
+    /// Gets the number of enabled add-on entries in this profile.
+    /// </summary>
+    public int LibraryAddonCount => CountEnabledContentTypes("addon", "skin", "languagepack");
+
+    /// <summary>
+    /// Gets the number of enabled content entries other than engine, mods, patches and add-ons.
+    /// </summary>
+    public int LibraryOtherContentCount
+    {
+        get
+        {
+            var ids = LibraryProfile.EnabledContentIds ?? [];
+            return ids.Count(id => IsOtherContentType(GetEnabledContentType(id)));
+        }
+    }
+
+    /// <summary>
     /// Gets the local date the profile was last launched, or an empty string when it was never played.
     /// </summary>
     public string LibraryLastPlayed => LastPlayedAt is { } lastPlayed
@@ -129,6 +157,9 @@ public partial class GameProfileItemViewModel
         NotifyLibraryCaptionsChanged();
         OnPropertyChanged(nameof(LibraryVersion));
         OnPropertyChanged(nameof(LibraryProfile));
+        OnPropertyChanged(nameof(LibraryModCount));
+        OnPropertyChanged(nameof(LibraryAddonCount));
+        OnPropertyChanged(nameof(LibraryOtherContentCount));
     }
 
     /// <summary>
@@ -158,5 +189,86 @@ public partial class GameProfileItemViewModel
             LocalizationConverterHelper.ResolveLocalizationService(),
             key,
             fallback);
+    }
+
+    private static string GetEnabledContentType(string manifestId)
+    {
+        var segments = manifestId.Split('.');
+        return segments.Length >= 4 ? segments[3] : string.Empty;
+    }
+
+    private static bool IsOtherContentType(string contentType) =>
+        contentType is not ("gameclient" or "gameinstallation" or "mod" or "patch" or "addon" or "skin" or "languagepack");
+
+    private static void OpenFolder(string directory)
+    {
+        try
+        {
+            Directory.CreateDirectory(directory);
+            Process.Start(new ProcessStartInfo(directory) { UseShellExecute = true });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            Debug.WriteLine($"Could not open profile folder '{directory}': {ex.Message}");
+        }
+    }
+
+    [RelayCommand]
+    private void OpenGameFolder()
+    {
+        var executablePath = LibraryProfile.ExecutablePath;
+        var directory = string.IsNullOrWhiteSpace(executablePath)
+            ? null
+            : Path.GetDirectoryName(executablePath);
+        OpenFolder(string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory)
+            ? GetUserDataDirectory()
+            : directory);
+    }
+
+    [RelayCommand]
+    private void OpenMapsFolder() =>
+        OpenFolder(Path.Combine(GetUserDataDirectory(), GameSettingsConstants.FolderNames.Maps));
+
+    [RelayCommand]
+    private void OpenScreenshotsFolder() =>
+        OpenFolder(Path.Combine(GetUserDataDirectory(), GameSettingsConstants.FolderNames.Screenshots));
+
+    [RelayCommand]
+    private void OpenDataFolder() => OpenFolder(GetUserDataDirectory());
+
+    private int CountEnabledContentTypes(params string[] contentTypes)
+    {
+        var ids = LibraryProfile.EnabledContentIds ?? [];
+        return ids.Count(id => contentTypes.Contains(GetEnabledContentType(id), StringComparer.OrdinalIgnoreCase));
+    }
+
+    private string GetUserDataDirectory()
+    {
+        var gameType = LibraryProfile.GameClient?.GameType ?? GameType.ZeroHour;
+        var dataFolder = gameType == GameType.Generals
+            ? GameSettingsConstants.FolderNames.Generals
+            : GameSettingsConstants.FolderNames.ZeroHour;
+
+        string baseDirectory;
+        if (OperatingSystem.IsWindows())
+        {
+            baseDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        }
+        else if (OperatingSystem.IsMacOS())
+        {
+            baseDirectory = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                "Library",
+                "Application Support");
+        }
+        else
+        {
+            var xdgDataHome = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
+            baseDirectory = !string.IsNullOrWhiteSpace(xdgDataHome)
+                ? xdgDataHome
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "share");
+        }
+
+        return Path.Combine(baseDirectory, dataFolder);
     }
 }
