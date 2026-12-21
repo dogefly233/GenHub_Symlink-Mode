@@ -85,6 +85,22 @@ public partial class ContentDetailViewModel
     private static bool IsLiveExportType(ContentType contentType) =>
         contentType is ContentType.Mod or ContentType.Patch or ContentType.Addon;
 
+    private static bool ContainsAnyEntry(string directory)
+    {
+        try
+        {
+            return Directory.EnumerateFileSystemEntries(directory).Any();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return true;
+        }
+        catch (IOException)
+        {
+            return true;
+        }
+    }
+
     /// <summary>
     /// Exports the selected downloaded snapshot into a user-chosen loose folder and registers it as Live content.
     /// </summary>
@@ -526,8 +542,7 @@ public partial class ContentDetailViewModel
 
         var folderName = SanitizeDirectoryName(contentName);
         var targetDirectory = Path.Combine(folders[0].Path.LocalPath, folderName);
-        if (Directory.Exists(targetDirectory) &&
-            Directory.EnumerateFileSystemEntries(targetDirectory).Any())
+        if (Directory.Exists(targetDirectory) && ContainsAnyEntry(targetDirectory))
         {
             notificationService.ShowError(
                 GetLocalizedString(errorTitleKey, errorTitleFallback),
@@ -555,8 +570,7 @@ public partial class ContentDetailViewModel
         var baseName = SanitizeDirectoryName(contentName);
         var candidate = Path.Combine(parent, baseName);
         var suffix = 2;
-        while (Directory.Exists(candidate) &&
-               Directory.EnumerateFileSystemEntries(candidate).Any())
+        while (Directory.Exists(candidate) || File.Exists(candidate))
         {
             candidate = Path.Combine(parent, $"{baseName}-{suffix}");
             suffix++;
