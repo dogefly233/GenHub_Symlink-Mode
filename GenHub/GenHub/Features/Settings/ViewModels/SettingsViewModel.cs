@@ -1300,6 +1300,8 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             AllowSystemProxyForProtectedRequests = false;
             DownloadStagingDirectory = string.Empty;
             LiveSourceDirectory = string.Empty;
+            _userSettingsService.Update(settings => settings.DownloadGenLauncherAsLive = false);
+            WeakReferenceMessenger.Default.Send(new LiveDownloadModeChangedMessage(false));
             EnableDetailedLogging = false;
 
             // Consent is out of reset scope: resetting unrelated settings must never

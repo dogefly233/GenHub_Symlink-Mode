@@ -39,17 +39,23 @@ public sealed partial class DownloadTaskItemViewModel : ObservableObject
 
     /// <summary>Gets or sets a value indicating whether this task is paused.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanTogglePause))]
     private bool _isPaused;
 
     /// <summary>Gets or sets a value indicating whether the paused transfer has fully stopped and can be resumed.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanTogglePause))]
     private bool _canResume;
 
     /// <summary>Gets or sets a value indicating whether this task can be paused.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanTogglePause))]
     private bool _canPause;
 
     /// <summary>Gets or sets the pause/resume button label.</summary>
     [ObservableProperty]
     private string _pauseResumeText = string.Empty;
+
+    /// <summary>Gets a value indicating whether the pause/resume button can currently be used.</summary>
+    public bool CanTogglePause => IsPaused ? CanResume : CanPause;
 }

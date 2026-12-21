@@ -180,6 +180,7 @@
                                                         Margin="8,0,0,0"
                                                         VerticalAlignment="Center">
                                                 <Button IsVisible="{Binding CanPause}"
+                                                        IsEnabled="{Binding CanTogglePause}"
                                                         Classes="action-secondary action-compact"
                                                         Content="{Binding PauseResumeText}"
                                                         ToolTip.Tip="{localization:Localize Downloads.Tasks.ResumeRestartsHint}"
