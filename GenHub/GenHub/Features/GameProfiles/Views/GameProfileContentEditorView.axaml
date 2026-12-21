@@ -74,6 +74,8 @@
                                    FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextPrimary}"/>
                         <TextBlock Classes="row-hint" Text="{Binding LiveSyncStatusText}"/>
+                        <TextBlock Classes="row-hint"
+                                   Text="{localization:Localize GameProfiles.Content.LiveSync.Info}"/>
                     </StackPanel>
                     <StackPanel Grid.Column="2"
                                 Orientation="Horizontal"
