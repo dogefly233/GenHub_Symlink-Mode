@@ -18842,4 +18842,91 @@ ID 遵循“version.publisherId.contentType.contentId”并支持前缀匹配，
   <data name="GameProfiles.Content.EmptyGroup" xml:space="preserve">
     <value>该组中没有该游戏的内容。</value>
   </data>
+<data name="GameProfiles.Content.LiveBadge" xml:space="preserve">
+    <value>实时</value>
+  </data>
+  <data name="Profiles.AddLocalContent.Error.LiveUnsupportedType" xml:space="preserve">
+    <value>内容类型“{0}”不能注册为实时内容。支持的类型：Mod、Addon、Patch。</value>
+  </data>
+  <data name="Profiles.AddLocalContent.Error.LiveFolderMissing" xml:space="preserve">
+    <value>找不到实时内容文件夹：{0}</value>
+  </data>
+  <data name="Profiles.AddLocalContent.Error.LiveReparsePoint" xml:space="preserve">
+    <value>实时内容文件夹不能是符号链接或目录联接。</value>
+  </data>
+  <data name="Profiles.AddLocalContent.Error.LiveInsideStorage" xml:space="preserve">
+    <value>实时内容文件夹不能位于内容存储目录内。</value>
+  </data>
+  <data name="Profiles.AddLocalContent.Error.LiveNetworkDrive" xml:space="preserve">
+    <value>实时内容必须位于本地磁盘，不支持网络文件夹。</value>
+  </data>
+  <data name="Profiles.AddLocalContent.Error.LiveSymlinkUnavailable" xml:space="preserve">
+    <value>当前 Windows 会话无法创建符号链接。请启用开发者模式或以管理员身份运行 GenHub，然后重新注册该文件夹。</value>
+  </data>
+  <data name="Profiles.AddLocalContent.Error.LiveEntryPointInvalid" xml:space="preserve">
+    <value>入口点“{0}”无效。它必须是相对路径，且不能包含父目录遍历（“..”）。</value>
+  </data>
+  <data name="Profiles.AddLocalContent.Error.LiveEntryPointMissing" xml:space="preserve">
+    <value>入口点“{0}”未在目录中的文件里找到。</value>
+  </data>
+  <data name="Profiles.AddLocalContent.Error.LiveRegistrationFailed" xml:space="preserve">
+    <value>注册实时内容失败：{0}</value>
+  </data>
+  <data name="Workspace.Live.Error.SymlinkCreate" xml:space="preserve">
+    <value>无法在“{0}”创建符号链接。请启用开发者模式或以管理员身份运行 GenHub。</value>
+  </data>
+  <data name="Workspace.Live.Error.SymlinkCreateDetail" xml:space="preserve">
+    <value>无法在“{0}”创建符号链接：{1}。请启用开发者模式或以管理员身份运行 GenHub。</value>
+  </data>
+  <data name="Workspace.Live.Error.Copy" xml:space="preserve">
+    <value>无法将“{0}”复制到“{1}”：{2}</value>
+  </data>
+  <data name="Workspace.Live.Error.MissingSource" xml:space="preserve">
+    <value>找不到“{0}”的实时内容文件夹：{1}</value>
+  </data>
+  <data name="Workspace.Live.Error.Clear" xml:space="preserve">
+    <value>无法清除实时条目：{0}</value>
+  </data>
+  <data name="Workspace.Live.Error.Hole" xml:space="preserve">
+    <value>移除实时条目“{0}”会让 Snapshot 路径留下空洞，需要全量重建工作区。</value>
+  </data>
+  <data name="Workspace.Live.Error.Resync" xml:space="preserve">
+    <value>实时内容重新同步失败：{0}</value>
+  </data>
+  <data name="Workspace.Live.Error.Watch" xml:space="preserve">
+    <value>监视实时内容失败：{0}</value>
+  </data>
+  <data name="Workspace.Live.Error.Mount" xml:space="preserve">
+    <value>挂载实时内容失败：{0}</value>
+  </data>
+  <data name="Workspace.Live.Error.NoWorkspace" xml:space="preserve">
+    <value>工作区路径为空，无法挂载实时内容。</value>
+  </data>
+  <data name="Profiles.AddLocalContent.LiveFolderOnly" xml:space="preserve">
+    <value>开发者模式只支持未打包的文件夹。请选择包含 Data/ 或 Art/ 的目录。</value>
+  </data>
+  <data name="Profiles.AddLocalContent.LiveModeLabel" xml:space="preserve">
+    <value>开发者模式：实时链接此文件夹</value>
+  </data>
+  <data name="Profiles.AddLocalContent.LiveModeWarning" xml:space="preserve">
+    <value>该文件夹会被链接进工作区，而不是复制。GenHub 不拥有它：移动或删除它会破坏所有使用它的配置。在 Windows 上请开启开发者模式或以管理员身份运行 GenHub，否则无法创建链接。</value>
+  </data>
+  <data name="Profiles.AddLocalContent.ProgressLiveAnalyzing" xml:space="preserve">
+    <value>正在索引实时内容...</value>
+  </data>
+  <data name="Profiles.AddLocalContent.ProgressLiveIndexing" xml:space="preserve">
+    <value>已索引 {0}/{1} 个文件{2}</value>
+  </data>
+  <data name="GameProfiles.Share.Error.LiveContent" xml:space="preserve">
+    <value>此配置包含本地实时（Live）链接内容，无法导出或分享给他人。</value>
+  </data>
+  <data name="Workspace.Live.Error.Overlap" xml:space="preserve">
+    <value>实时内容文件夹“{0}”与工作区根目录“{1}”重叠。请将实时内容移出工作区存储后再准备配置。</value>
+  </data>
+  <data name="Workspace.Live.Error.CleanupOverlap" xml:space="preserve">
+    <value>拒绝清理工作区“{0}”：实时源“{1}”与其重叠。请先从配置中移除该实时内容，再删除配置。</value>
+  </data>
+  <data name="Workspace.Live.Error.ResyncCancelled" xml:space="preserve">
+    <value>实时内容重新同步已取消。</value>
+  </data>
 </root>

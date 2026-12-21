@@ -70,6 +70,22 @@ public partial class AddLocalContentViewModel(
         ContentType.Mission,
     ];
 
+    /// <summary>
+    /// Gets the content types that can be registered as live content.
+    /// </summary>
+    public static IReadOnlyList<ContentType> LiveContentTypes { get; } =
+    [
+        ContentType.Mod,
+        ContentType.Patch,
+        ContentType.Addon,
+    ];
+
+    /// <summary>
+    /// Gets the content types available for the current source mode.
+    /// </summary>
+    public IReadOnlyList<ContentType> AvailableContentTypes =>
+        IsLiveSource ? LiveContentTypes : AllowedContentTypes;
+
     private readonly ILocalizationService? _localizationService = localizationService ?? LocalizationConverterHelper.ResolveLocalizationService();
     private readonly string _stagingPath = Path.Combine(Path.GetTempPath(), "GenHub_Staging_" + Guid.NewGuid());
     private string? _originalManifestId;
@@ -105,6 +121,12 @@ public partial class AddLocalContentViewModel(
 
     partial void OnIsLiveSourceChanged(bool value)
     {
+        OnPropertyChanged(nameof(AvailableContentTypes));
+        if (value && !IsLiveContentType(SelectedContentType))
+        {
+            SelectedContentType = ContentType.Mod;
+        }
+
         if (_suppressLiveRefresh)
         {
             Validate();
@@ -524,6 +546,9 @@ public partial class AddLocalContentViewModel(
 
     private static bool RequiresExecutable(ContentType contentType) =>
         contentType is ContentType.GameClient or ContentType.ModdingTool or ContentType.Executable;
+
+    private static bool IsLiveContentType(ContentType contentType) =>
+        contentType is ContentType.Mod or ContentType.Patch or ContentType.Addon;
 
     private static FileTreeItem? FindFirstExecutable(IEnumerable<FileTreeItem> items)
     {
@@ -1546,12 +1571,16 @@ public partial class AddLocalContentViewModel(
         var stagingExists = Directory.Exists(_stagingPath);
         var stagingHasEntries = stagingExists && Directory.EnumerateFileSystemEntries(_stagingPath).Any();
         var hasLiveFolder = IsLiveSource && Directory.Exists(SourcePath);
+        var liveTypeAllowed = !IsLiveSource || IsLiveContentType(SelectedContentType);
 
         // For GameClient, ModdingTool (Tool), and Executable, we also need an executable selected
         var requiresExecutable = RequiresExecutable(SelectedContentType);
         var hasExecutableIfNeeded = !requiresExecutable || SelectedExecutableItem != null;
 
-        CanAdd = hasName && (hasFiles || stagingHasEntries || hasLiveFolder) && hasExecutableIfNeeded;
+        CanAdd = hasName &&
+                 (hasFiles || stagingHasEntries || hasLiveFolder) &&
+                 hasExecutableIfNeeded &&
+                 liveTypeAllowed;
 
         logger?.LogDebug(
             "Validate: CanAdd={CanAdd} (HasName={HasName}, HasFiles={HasFiles}, StagingExists={StagingExists}, StagingHasEntries={StagingHasEntries}, HasExecutableIfNeeded={HasExecutableIfNeeded})", CanAdd, hasName, hasFiles, stagingExists, stagingHasEntries, hasExecutableIfNeeded);
@@ -1561,6 +1590,7 @@ public partial class AddLocalContentViewModel(
             if (!hasName) logger?.LogDebug("Validate failed: ContentName is empty.");
             if (!hasFiles && !stagingHasEntries) logger?.LogDebug("Validate failed: No files in tree or staging directory.");
             if (!hasExecutableIfNeeded) logger?.LogDebug("Validate failed: Executable content type requires an executable to be selected.");
+            if (!liveTypeAllowed) logger?.LogDebug("Validate failed: Live content only supports Mod, Addon, and Patch.");
         }
     }
 
@@ -1611,6 +1641,12 @@ public partial class AddLocalContentViewModel(
 
     partial void OnSelectedContentTypeChanged(ContentType value)
     {
+        if (IsLiveSource && !IsLiveContentType(value))
+        {
+            SelectedContentType = ContentType.Mod;
+            return;
+        }
+
         OnPropertyChanged(nameof(ShowExecutableSelection));
         OnPropertyChanged(nameof(PreviewIdleText));
 

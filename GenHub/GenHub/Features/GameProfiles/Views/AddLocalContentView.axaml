@@ -52,7 +52,7 @@
                     <!-- Content Type -->
                     <StackPanel Spacing="6">
                         <TextBlock Text="{localization:Localize Profiles.AddLocalContent.TypeLabel}" Classes="label"/>
-                        <ComboBox ItemsSource="{Binding AllowedContentTypes}"
+                        <ComboBox ItemsSource="{Binding AvailableContentTypes}"
                                   SelectedItem="{Binding SelectedContentType}"
                                   HorizontalAlignment="Stretch"
                                   Classes="form-field">
@@ -90,11 +90,30 @@
                                         Command="{Binding BrowseFileCommand}"
                                         ToolTip.Tip="{localization:Localize Profiles.AddLocalContent.BrowseFiles}"
                                         Classes="icon-action"
+                                        IsEnabled="{Binding !IsLiveSource}"
                                         AutomationProperties.Name="{localization:Localize Profiles.AddLocalContent.BrowseFiles}">
                                     <PathIcon Data="{StaticResource ToolIcon.PackageVariantClosed}"   />
                                 </Button>
                             </StackPanel>
                         </Grid>
+                    </StackPanel>
+
+                    <!-- Live content (developer mode) -->
+                    <StackPanel Spacing="6">
+                        <CheckBox IsChecked="{Binding IsLiveSource}"
+                                  Content="{localization:Localize Profiles.AddLocalContent.LiveModeLabel}"
+                                  Foreground="{DynamicResource TextPrimary}"/>
+                        <Border Background="{DynamicResource DetailsBackground}"
+                                BorderBrush="{DynamicResource WarningBrush}"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="10"
+                                IsVisible="{Binding IsLiveSource}">
+                            <TextBlock Text="{localization:Localize Profiles.AddLocalContent.LiveModeWarning}"
+                                       Foreground="{DynamicResource TextSecondary}"
+                                       FontSize="11.5"
+                                       TextWrapping="Wrap"/>
+                        </Border>
                     </StackPanel>
 
                     <!-- Status Message -->
@@ -181,6 +200,7 @@
                                                 CommandParameter="{Binding}"
                                                 Classes="action-danger icon-action"
                                                 Margin="6,0,0,0"
+                                                IsVisible="{Binding !((vm:AddLocalContentViewModel)DataContext).IsLiveSource, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 ToolTip.Tip="{localization:Localize Profiles.AddLocalContent.RemoveItemTip}"
                                                 AutomationProperties.Name="{localization:Localize Profiles.AddLocalContent.RemoveItemTip}">
                                             <material:MaterialIcon Kind="Close"  />
