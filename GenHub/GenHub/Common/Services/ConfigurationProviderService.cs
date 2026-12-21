@@ -133,6 +133,12 @@ public class ConfigurationProviderService(
     }
 
     /// <inheritdoc />
+    public bool GetAllowSystemProxyForProtectedRequests()
+    {
+        return _userSettings.Get().AllowSystemProxyForProtectedRequests;
+    }
+
+    /// <inheritdoc />
     public int GetDownloadTimeoutSeconds()
     {
         var settings = _userSettings.Get();

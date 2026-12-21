@@ -197,6 +197,9 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     private bool _allowBackgroundDownloads = true;
 
     [ObservableProperty]
+    private bool _allowSystemProxyForProtectedRequests;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SteamAccountStatusText))]
     [NotifyPropertyChangedFor(nameof(SteamAccountStatusColor))]
     [NotifyPropertyChangedFor(nameof(CanSignInToSteam))]
@@ -1144,6 +1147,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             AutoCheckForUpdatesPeriodically = settings.AutoCheckForUpdatesPeriodically;
             PeriodicUpdateCheckIntervalMinutes = settings.PeriodicUpdateCheckIntervalMinutes;
             AllowBackgroundDownloads = settings.AllowBackgroundDownloads;
+            AllowSystemProxyForProtectedRequests = settings.AllowSystemProxyForProtectedRequests;
             EnableDetailedLogging = settings.EnableDetailedLogging;
             TelemetryPreference = settings.TelemetryPreference;
             DefaultWorkspaceStrategy = settings.DefaultWorkspaceStrategy;
@@ -1202,6 +1206,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
                 settings.AutoCheckForUpdatesPeriodically = AutoCheckForUpdatesPeriodically;
                 settings.PeriodicUpdateCheckIntervalMinutes = PeriodicUpdateCheckIntervalMinutes;
                 settings.AllowBackgroundDownloads = AllowBackgroundDownloads;
+                settings.AllowSystemProxyForProtectedRequests = AllowSystemProxyForProtectedRequests;
                 settings.EnableDetailedLogging = EnableDetailedLogging;
                 settings.TelemetryPreference = TelemetryPreference;
                 settings.DefaultWorkspaceStrategy = DefaultWorkspaceStrategy;
@@ -1278,6 +1283,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             AutoCheckForUpdatesPeriodically = true;
             PeriodicUpdateCheckIntervalMinutes = AppUpdateConstants.DefaultPeriodicUpdateCheckIntervalMinutes;
             AllowBackgroundDownloads = true;
+            AllowSystemProxyForProtectedRequests = false;
             EnableDetailedLogging = false;
 
             // Consent is out of reset scope: resetting unrelated settings must never

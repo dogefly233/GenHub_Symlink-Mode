@@ -215,6 +215,14 @@
                          Classes="setting-description" Margin="24,0,0,0" />
             </StackPanel>
 
+            <!-- System proxy for SSRF-protected requests -->
+            <StackPanel Spacing="8">
+              <CheckBox Content="{localization:Localize Settings.Downloads.AllowSystemProxy.Label}"
+                        IsChecked="{Binding AllowSystemProxyForProtectedRequests}" />
+              <TextBlock Text="{localization:Localize Settings.Downloads.AllowSystemProxy.Description}"
+                         Classes="setting-description" Margin="24,0,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+
             <Expander x:Name="AdvancedDownloadSettings" Header="{localization:Localize Settings.Downloads.Advanced}" IsExpanded="False" HorizontalAlignment="Stretch">
               <StackPanel Spacing="20" Margin="16">
                 <!-- Download Buffer Size -->

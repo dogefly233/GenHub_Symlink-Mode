@@ -900,6 +900,9 @@ public class MockConfigurationProviderService : IConfigurationProviderService
     public bool GetAllowBackgroundDownloads() => true;
 
     /// <inheritdoc/>
+    public bool GetAllowSystemProxyForProtectedRequests() => false;
+
+    /// <inheritdoc/>
     public int GetDownloadTimeoutSeconds() => 300;
 
     /// <inheritdoc/>

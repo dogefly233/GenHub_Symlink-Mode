@@ -284,10 +284,12 @@ public sealed class ImageCacheService : IImageCacheService
     /// </summary>
     /// <param name="connectTimeout">Optional connection timeout.</param>
     /// <param name="pooledConnectionLifetime">Optional pooled connection lifetime.</param>
+    /// <param name="allowSystemProxy">Optional callback that enables connections to the configured system proxy endpoint.</param>
     /// <returns>A configured <see cref="SocketsHttpHandler"/> instance.</returns>
     internal static SocketsHttpHandler CreateSsrfSafeSocketsHttpHandler(
         TimeSpan? connectTimeout = null,
-        TimeSpan? pooledConnectionLifetime = null)
+        TimeSpan? pooledConnectionLifetime = null,
+        Func<bool>? allowSystemProxy = null)
     {
         return new SocketsHttpHandler
         {
@@ -302,8 +304,9 @@ public sealed class ImageCacheService : IImageCacheService
                     throw new HttpRequestException($"Invalid host name: '{context.DnsEndPoint.Host}'.");
                 }
 
+                var allowProxyEndpoint = IsSystemProxyEndpoint(context.DnsEndPoint, allowSystemProxy);
                 var addresses = await Dns.GetHostAddressesAsync(context.DnsEndPoint.Host, cancellationToken).ConfigureAwait(false);
-                if (addresses.Length == 0 || !addresses.All(NetworkSecurityHelper.IsSafeIpAddress))
+                if (addresses.Length == 0 || (!allowProxyEndpoint && !addresses.All(NetworkSecurityHelper.IsSafeIpAddress)))
                 {
                     throw new HttpRequestException($"Host '{context.DnsEndPoint.Host}' resolved to an unsafe or invalid IP address.");
                 }
@@ -321,6 +324,31 @@ public sealed class ImageCacheService : IImageCacheService
                 }
             },
         };
+    }
+
+    private static bool IsSystemProxyEndpoint(DnsEndPoint endpoint, Func<bool>? allowSystemProxy)
+    {
+        if (allowSystemProxy?.Invoke() != true)
+        {
+            return false;
+        }
+
+        try
+        {
+            var probe = new Uri("https://example.com/");
+            var proxy = HttpClient.DefaultProxy.GetProxy(probe);
+            if (proxy == null || proxy == probe || proxy.Port < 0)
+            {
+                return false;
+            }
+
+            return string.Equals(proxy.Host, endpoint.Host, StringComparison.OrdinalIgnoreCase) &&
+                   proxy.Port == endpoint.Port;
+        }
+        catch (Exception ex) when (ex is UriFormatException or PlatformNotSupportedException or InvalidOperationException)
+        {
+            return false;
+        }
     }
 
     private static HttpClient CreateDefaultHttpClient()

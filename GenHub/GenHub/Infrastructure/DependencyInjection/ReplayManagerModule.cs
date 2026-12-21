@@ -41,7 +41,8 @@ public static class ReplayManagerModule
             client.DefaultRequestHeaders.Add("Accept-Language", "en-US,en;q=0.9");
             client.Timeout = TimeSpan.FromSeconds(30);
         })
-        .ConfigurePrimaryHttpMessageHandler(() => ImageCacheService.CreateSsrfSafeSocketsHttpHandler());
+        .ConfigurePrimaryHttpMessageHandler(sp => ImageCacheService.CreateSsrfSafeSocketsHttpHandler(
+            allowSystemProxy: () => sp.GetRequiredService<IConfigurationProviderService>().GetAllowSystemProxyForProtectedRequests()));
 
         services.AddTransient<IUrlParserService>(sp => sp.GetRequiredService<UrlParserService>());
 

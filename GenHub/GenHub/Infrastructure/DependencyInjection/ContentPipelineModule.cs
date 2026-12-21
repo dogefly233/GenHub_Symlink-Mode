@@ -117,7 +117,8 @@ public static class ContentPipelineModule
         services.AddHttpClient(CatalogConstants.CatalogHttpClientName, static httpClient =>
         {
             httpClient.Timeout = TimeSpan.FromSeconds(30);
-        }).ConfigurePrimaryHttpMessageHandler(() => ImageCacheService.CreateSsrfSafeSocketsHttpHandler());
+        }).ConfigurePrimaryHttpMessageHandler(sp => ImageCacheService.CreateSsrfSafeSocketsHttpHandler(
+            allowSystemProxy: () => sp.GetRequiredService<IConfigurationProviderService>().GetAllowSystemProxyForProtectedRequests()));
 
         // Register core storage and manifest services
         services.AddSingleton<IContentStorageService>(sp =>
@@ -392,7 +393,8 @@ public static class ContentPipelineModule
         {
             client.Timeout = TimeSpan.FromSeconds(GenLauncherConstants.DefaultHttpTimeoutSeconds);
             client.DefaultRequestHeaders.UserAgent.ParseAdd(ApiConstants.DefaultUserAgent);
-        }).ConfigurePrimaryHttpMessageHandler(() => ImageCacheService.CreateSsrfSafeSocketsHttpHandler());
+        }).ConfigurePrimaryHttpMessageHandler(sp => ImageCacheService.CreateSsrfSafeSocketsHttpHandler(
+            allowSystemProxy: () => sp.GetRequiredService<IConfigurationProviderService>().GetAllowSystemProxyForProtectedRequests()));
 
         // Register GenLauncher catalog parser
         services.AddSingleton<GenLauncherCatalogParser>();

@@ -37,6 +37,12 @@ public interface IConfigurationProviderService
     bool GetAllowBackgroundDownloads();
 
     /// <summary>
+    /// Gets whether SSRF-protected HTTP requests may use the Windows system proxy.
+    /// </summary>
+    /// <returns>True if protected requests may use the system proxy; otherwise, false.</returns>
+    bool GetAllowSystemProxyForProtectedRequests();
+
+    /// <summary>
     /// Gets the effective download timeout in seconds.
     /// </summary>
     /// <returns>The download timeout in seconds.</returns>

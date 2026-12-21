@@ -83,7 +83,8 @@ public static class DownloadModule
                 var configProvider = serviceProvider.GetRequiredService<IConfigurationProviderService>();
                 ConfigureNamedClient(client, configProvider);
             })
-            .ConfigurePrimaryHttpMessageHandler(() => ImageCacheService.CreateSsrfSafeSocketsHttpHandler());
+            .ConfigurePrimaryHttpMessageHandler(sp => ImageCacheService.CreateSsrfSafeSocketsHttpHandler(
+                allowSystemProxy: () => sp.GetRequiredService<IConfigurationProviderService>().GetAllowSystemProxyForProtectedRequests()));
 
         // Named client for on-demand Playwright driver downloads (config-driven timeout).
         services.AddHttpClient(

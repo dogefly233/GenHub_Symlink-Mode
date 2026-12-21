@@ -57,6 +57,11 @@ public class UserSettings
     /// <summary>Gets or sets a value indicating whether downloads are allowed to continue in the background.</summary>
     public bool AllowBackgroundDownloads { get; set; } = true;
 
+    /// <summary>
+    /// Gets or sets a value indicating whether SSRF-protected HTTP requests may use the Windows system proxy.
+    /// </summary>
+    public bool AllowSystemProxyForProtectedRequests { get; set; }
+
     /// <summary>Gets or sets a value indicating whether to automatically check for updates on startup.</summary>
     public bool AutoCheckForUpdatesOnStartup { get; set; } = true;
 
@@ -252,6 +257,7 @@ public class UserSettings
             LastSelectedTab = LastSelectedTab,
             MaxConcurrentDownloads = MaxConcurrentDownloads,
             AllowBackgroundDownloads = AllowBackgroundDownloads,
+            AllowSystemProxyForProtectedRequests = AllowSystemProxyForProtectedRequests,
             AutoCheckForUpdatesOnStartup = AutoCheckForUpdatesOnStartup,
             AutoCheckForUpdatesPeriodically = AutoCheckForUpdatesPeriodically,
             PeriodicUpdateCheckIntervalMinutes = PeriodicUpdateCheckIntervalMinutes,
