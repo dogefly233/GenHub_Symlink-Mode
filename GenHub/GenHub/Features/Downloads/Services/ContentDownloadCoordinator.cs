@@ -11,6 +11,7 @@ using GenHub.Core.Models.Enums;
 using GenHub.Core.Models.Manifest;
 using GenHub.Core.Models.Results;
 using GenHub.Core.Models.Results.Content;
+using GenHub.Features.Content.Services;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Concurrent;
@@ -29,7 +30,8 @@ public sealed class ContentDownloadCoordinator(
     IContentStateService contentStateService,
     INotificationService notificationService,
     ILogger<ContentDownloadCoordinator> logger,
-    ILocalizationService? localizationService = null) : IContentDownloadCoordinator
+    ILocalizationService? localizationService = null,
+    ContentAcquisitionStagingRegistry? stagingRegistry = null) : IContentDownloadCoordinator
 {
     private sealed class InFlightDownload : IDisposable
     {
@@ -94,7 +96,7 @@ public sealed class ContentDownloadCoordinator(
 
     private readonly ConcurrentDictionary<string, InFlightDownload> _inFlightDownloads = new(StringComparer.OrdinalIgnoreCase);
 
-    private sealed record ExternalDownloadTask(Action Cancel, Action? Resume);
+    private sealed record ExternalDownloadTask(Action Cancel, Action? Resume, Action? Discard = null);
 
     private readonly ConcurrentDictionary<string, ExternalDownloadTask> _externalCancellations = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, ContentSearchResult> _pausedDownloads = new(StringComparer.OrdinalIgnoreCase);
@@ -189,8 +191,23 @@ public sealed class ContentDownloadCoordinator(
             return false;
         }
 
-        if (_pausedExternalDownloads.TryRemove(contentKey, out _) || _pausedDownloads.TryRemove(contentKey, out _))
+        if (_pausedExternalDownloads.TryRemove(contentKey, out var pausedExternal))
         {
+            try
+            {
+                pausedExternal.Discard?.Invoke();
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Could not discard paused external download {Key}", contentKey);
+            }
+
+            return true;
+        }
+
+        if (_pausedDownloads.TryRemove(contentKey, out _))
+        {
+            stagingRegistry?.Remove(contentKey);
             return true;
         }
 
@@ -225,14 +242,14 @@ public sealed class ContentDownloadCoordinator(
     }
 
     /// <inheritdoc />
-    public bool TryRegisterExternalDownload(string contentKey, Action cancel, Action? resume = null)
+    public bool TryRegisterExternalDownload(string contentKey, Action cancel, Action? resume = null, Action? discard = null)
     {
         if (string.IsNullOrWhiteSpace(contentKey) || cancel == null)
         {
             return false;
         }
 
-        if (!_externalCancellations.TryAdd(contentKey, new ExternalDownloadTask(cancel, resume)))
+        if (!_externalCancellations.TryAdd(contentKey, new ExternalDownloadTask(cancel, resume, discard)))
         {
             return false;
         }
@@ -360,6 +377,11 @@ public sealed class ContentDownloadCoordinator(
 
         return _inFlightDownloads.TryGetValue(contentKey, out var inFlight) && IsInFlightActive(inFlight);
     }
+
+    /// <inheritdoc />
+    public bool IsPausedDownload(string contentKey) =>
+        !string.IsNullOrWhiteSpace(contentKey) &&
+        (_pausedDownloads.ContainsKey(contentKey) || _pausedExternalDownloads.ContainsKey(contentKey));
 
     /// <inheritdoc />
     public async Task<OperationResult<ContentManifest>> DownloadContentAsync(
@@ -724,6 +746,11 @@ public sealed class ContentDownloadCoordinator(
                 }
             }
 
+            if (stagingRegistry != null && !_pausedDownloads.ContainsKey(baseKey))
+            {
+                stagingRegistry.Remove(baseKey);
+            }
+
             try
             {
                 WeakReferenceMessenger.Default.Send(new ContentDownloadCompletedMessage(
@@ -753,6 +780,7 @@ public sealed class ContentDownloadCoordinator(
         {
             logger.LogInformation("Starting download for content: {Name} ({Provider})", searchResult.Name, searchResult.ProviderName);
 
+            using var stagingScope = stagingRegistry?.BeginResumableScope(searchResult);
             var result = await contentOrchestrator.AcquireContentAsync(searchResult, progress, cancellationToken);
 
             if (result.Success && result.Data != null)

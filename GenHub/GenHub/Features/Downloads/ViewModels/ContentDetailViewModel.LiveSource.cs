@@ -27,6 +27,9 @@ namespace GenHub.Features.Downloads.ViewModels;
 /// </summary>
 public partial class ContentDetailViewModel
 {
+    private string? _liveResumeTargetDirectory;
+    private string? _liveResumeTaskKey;
+
     /// <summary>
     /// Gets or sets a value indicating whether a Live source export is in progress.
     /// </summary>
@@ -254,8 +257,20 @@ public partial class ContentDetailViewModel
     [RelayCommand]
     private async Task DownloadLiveSourceAsync()
     {
+        var pendingResumeKey = _liveResumeTaskKey;
+        _liveResumeTaskKey = null;
         if (!CanDownloadLiveSource)
         {
+            if (pendingResumeKey != null)
+            {
+                WeakReferenceMessenger.Default.Send(new ContentDownloadCompletedMessage(
+                    pendingResumeKey,
+                    null,
+                    PublisherTypeConstants.GenLauncher,
+                    null,
+                    false));
+            }
+
             return;
         }
 
@@ -291,18 +306,20 @@ public partial class ContentDetailViewModel
                 return;
             }
 
-            targetDirectory = CreateLiveSourceTargetDirectory(manifest.Name);
+            targetDirectory = _liveResumeTargetDirectory ?? CreateLiveSourceTargetDirectory(manifest.Name);
             if (string.IsNullOrWhiteSpace(targetDirectory))
             {
                 return;
             }
 
+            _liveResumeTargetDirectory = null;
             taskKey = $"live::{manifest.Id.Value}";
             taskCts = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
             taskStarted = downloadCoordinator.TryRegisterExternalDownload(
                 taskKey,
                 taskCts.Cancel,
-                () => _ = DownloadLiveSourceAsync());
+                () => _ = DownloadLiveSourceAsync(),
+                () => DiscardLiveResumeTarget(targetDirectory));
             if (taskStarted)
             {
                 WeakReferenceMessenger.Default.Send(new ContentDownloadStartedMessage(
@@ -408,6 +425,13 @@ public partial class ContentDetailViewModel
             if (taskStarted && taskKey != null)
             {
                 downloadCoordinator.UnregisterExternalDownload(taskKey);
+                var keepForResume = downloadCoordinator.IsPausedDownload(taskKey);
+                if (keepForResume)
+                {
+                    _liveResumeTargetDirectory = targetDirectory;
+                    _liveResumeTaskKey = taskKey;
+                }
+
                 WeakReferenceMessenger.Default.Send(new ContentDownloadCompletedMessage(
                     taskKey,
                     null,
@@ -419,6 +443,7 @@ public partial class ContentDetailViewModel
             taskCts?.Dispose();
 
             if (!liveRegistrationCompleted &&
+                !downloadCoordinator.IsPausedDownload(taskKey ?? string.Empty) &&
                 !string.IsNullOrWhiteSpace(targetDirectory) &&
                 Directory.Exists(targetDirectory))
             {
@@ -432,7 +457,42 @@ public partial class ContentDetailViewModel
                 }
             }
 
+            if (!taskStarted && pendingResumeKey != null)
+            {
+                WeakReferenceMessenger.Default.Send(new ContentDownloadCompletedMessage(
+                    pendingResumeKey,
+                    null,
+                    PublisherTypeConstants.GenLauncher,
+                    null,
+                    false));
+            }
+
             IsDownloading = false;
+        }
+    }
+
+    private void DiscardLiveResumeTarget(string? directory)
+    {
+        if (string.IsNullOrWhiteSpace(directory))
+        {
+            return;
+        }
+
+        if (string.Equals(_liveResumeTargetDirectory, directory, StringComparison.OrdinalIgnoreCase))
+        {
+            _liveResumeTargetDirectory = null;
+        }
+
+        try
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not remove discarded Live source folder {Directory}", directory);
         }
     }
 
@@ -449,6 +509,10 @@ public partial class ContentDetailViewModel
         }
 
         var title = GetLocalizedString("Downloads.ContentDetail.DownloadToFolderFailedTitle", "Could not download to folder");
+        string? taskKey = null;
+        CancellationTokenSource? taskCts = null;
+        var taskStarted = false;
+        var completed = false;
         try
         {
             var wasDownloaded = IsDownloaded;
@@ -507,11 +571,38 @@ public partial class ContentDetailViewModel
                 return;
             }
 
+            if (wasDownloaded || useDirectGenLauncher)
+            {
+                taskKey = $"manual::{manifest?.Id.Value ?? searchResult.Id}";
+                taskCts = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
+                taskStarted = downloadCoordinator.TryRegisterExternalDownload(taskKey, taskCts.Cancel);
+                if (taskStarted)
+                {
+                    WeakReferenceMessenger.Default.Send(new ContentDownloadStartedMessage(
+                        taskKey,
+                        manifest?.Id.Value,
+                        null,
+                        manifest?.Name));
+                }
+            }
+
+            var operationToken = taskCts?.Token ?? _cts.Token;
             IsDownloading = true;
             DownloadProgress = 0;
             DownloadStatusMessage = ContentConstants.StartingDownloadStatusMessage;
             var progress = new Progress<ContentAcquisitionProgress>(item =>
             {
+                if (taskStarted && taskKey != null)
+                {
+                    WeakReferenceMessenger.Default.Send(new ContentDownloadProgressMessage(
+                        taskKey,
+                        manifest?.Id.Value,
+                        null,
+                        manifest?.Name,
+                        Math.Clamp(item.ProgressPercentage, 0, 100),
+                        item.FormatProgressStatus()));
+                }
+
                 Dispatcher.UIThread.Post(() =>
                 {
                     if (_disposed || !IsDownloading)
@@ -535,7 +626,18 @@ public partial class ContentDetailViewModel
 
             if (wasDownloaded)
             {
-                var retrieved = await contentStorageService!.RetrieveContentAsync(manifest!.Id, targetDirectory, _cts.Token);
+                if (taskStarted && taskKey != null)
+                {
+                    WeakReferenceMessenger.Default.Send(new ContentDownloadProgressMessage(
+                        taskKey,
+                        manifest!.Id.Value,
+                        null,
+                        manifest.Name,
+                        50,
+                        GetLocalizedString("Downloads.Tasks.Copying", "Copying downloaded content...")));
+                }
+
+                var retrieved = await contentStorageService!.RetrieveContentAsync(manifest!.Id, targetDirectory, operationToken);
                 if (!retrieved.Success)
                 {
                     var error = retrieved.FirstError ?? GetLocalizedString("Downloads.ContentDetail.DownloadToFolderFailedMessage", "Could not copy the downloaded content.");
@@ -545,7 +647,7 @@ public partial class ContentDetailViewModel
             }
             else if (useDirectGenLauncher)
             {
-                var prepared = await genLauncherProvider!.PrepareLiveContentAsync(manifest!, targetDirectory, progress, _cts.Token);
+                var prepared = await genLauncherProvider!.PrepareLiveContentAsync(manifest!, targetDirectory, progress, operationToken);
                 if (!prepared.Success)
                 {
                     var error = prepared.FirstError ?? GetLocalizedString("Downloads.ContentDetail.DownloadToFolderFailedMessage", "Could not download GenLauncher content.");
@@ -558,7 +660,7 @@ public partial class ContentDetailViewModel
                 var targetContent = SelectedDownloadableItem?.File is { } selectedFile
                     ? CreateFileSearchResult(selectedFile)
                     : searchResult;
-                var downloadResult = await downloadCoordinator.DownloadContentAsync(targetContent, progress, _cts.Token);
+                var downloadResult = await downloadCoordinator.DownloadContentAsync(targetContent, progress, operationToken);
                 if (!downloadResult.Success || downloadResult.Data == null)
                 {
                     var error = downloadResult.FirstError ?? GetLocalizedString("Downloads.ContentDetail.DownloadToFolderFailedMessage", "Could not download the content.");
@@ -567,7 +669,7 @@ public partial class ContentDetailViewModel
                 }
 
                 manifest = downloadResult.Data;
-                var retrieved = await contentStorageService!.RetrieveContentAsync(manifest.Id, targetDirectory, _cts.Token);
+                var retrieved = await contentStorageService!.RetrieveContentAsync(manifest.Id, targetDirectory, operationToken);
                 if (!retrieved.Success)
                 {
                     var error = retrieved.FirstError ?? GetLocalizedString("Downloads.ContentDetail.DownloadToFolderFailedMessage", "Could not copy the downloaded content.");
@@ -578,6 +680,7 @@ public partial class ContentDetailViewModel
 
             DownloadProgress = 100;
             DownloadStatusMessage = ContentConstants.DownloadCompleteStatusMessage;
+            completed = true;
             notificationService.ShowSuccess(
                 GetLocalizedString("Downloads.ContentDetail.DownloadToFolderSuccessTitle", "Downloaded to folder"),
                 FormatLocalizedString("Downloads.ContentDetail.DownloadToFolderSuccessMessage", "Content saved to '{0}'.", targetDirectory));
@@ -593,6 +696,18 @@ public partial class ContentDetailViewModel
         }
         finally
         {
+            if (taskStarted && taskKey != null)
+            {
+                downloadCoordinator.UnregisterExternalDownload(taskKey);
+                WeakReferenceMessenger.Default.Send(new ContentDownloadCompletedMessage(
+                    taskKey,
+                    null,
+                    null,
+                    null,
+                    completed));
+            }
+
+            taskCts?.Dispose();
             IsDownloading = false;
         }
     }

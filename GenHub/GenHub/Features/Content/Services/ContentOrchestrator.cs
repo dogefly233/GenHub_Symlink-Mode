@@ -39,6 +39,7 @@ public class ContentOrchestrator : IContentOrchestrator
     private readonly IGameInstallationService _installationService;
     private readonly IInstallationCasPoolService _installationCasPoolService;
     private readonly IConfigurationProviderService? _configurationProvider;
+    private readonly ContentAcquisitionStagingRegistry? _stagingRegistry;
     private readonly object _providerLock = new();
 
     /// <summary>
@@ -54,6 +55,7 @@ public class ContentOrchestrator : IContentOrchestrator
     /// <param name="installationService">The game installation service for detecting installations.</param>
     /// <param name="installationCasPoolService">The installation CAS pool selector.</param>
     /// <param name="configurationProvider">Optional configuration provider supplying the download staging directory.</param>
+    /// <param name="stagingRegistry">Optional resumable staging registry used by coordinator-managed downloads.</param>
     public ContentOrchestrator(
         ILogger<ContentOrchestrator> logger,
         IEnumerable<IContentProvider> providers,
@@ -64,7 +66,8 @@ public class ContentOrchestrator : IContentOrchestrator
         IContentManifestPool manifestPool,
         IGameInstallationService installationService,
         IInstallationCasPoolService installationCasPoolService,
-        IConfigurationProviderService? configurationProvider = null)
+        IConfigurationProviderService? configurationProvider = null,
+        ContentAcquisitionStagingRegistry? stagingRegistry = null)
     {
         _logger = logger;
         _providers = [.. providers];
@@ -90,6 +93,7 @@ public class ContentOrchestrator : IContentOrchestrator
         _installationService = installationService;
         _installationCasPoolService = installationCasPoolService;
         _configurationProvider = configurationProvider;
+        _stagingRegistry = stagingRegistry;
 
         _logger.LogInformation("ContentOrchestrator initialized with {ProviderCount} providers, {DiscovererCount} discoverers, {ResolverCount} resolvers", _providers.Count, _discoverers.Count, _resolvers.Count);
     }
@@ -485,8 +489,12 @@ public class ContentOrchestrator : IContentOrchestrator
             // each other's working directory and surface as Access denied.
             var stagingRoot = _configurationProvider?.GetDownloadStagingDirectory()
                 ?? Path.Combine(Path.GetTempPath(), "GenHub", "Staging");
-            var stagingDir = Path.Combine(stagingRoot, $"{manifest.Id}-{Guid.NewGuid():N}");
+            var resumableKey = _stagingRegistry?.CurrentTaskKey;
+            var stagingDir = resumableKey != null
+                ? _stagingRegistry!.GetOrCreate(resumableKey)
+                : Path.Combine(stagingRoot, $"{manifest.Id}-{Guid.NewGuid():N}");
             Directory.CreateDirectory(stagingDir);
+            var ownsStagingDirectory = resumableKey == null;
 
             try
             {
@@ -619,13 +627,16 @@ public class ContentOrchestrator : IContentOrchestrator
                 // tree synchronously janks the UI when acquisition resumes on it. The token is
                 // explicitly not forwarded: this is finally-block cleanup that must run even
                 // when acquisition was cancelled, otherwise staging directories leak.
-                try
+                if (ownsStagingDirectory)
                 {
-                    await Task.Run(() => FileOperationsService.DeleteDirectoryIfExists(stagingDir), CancellationToken.None);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Failed to cleanup staging directory: {StagingDir}", stagingDir);
+                    try
+                    {
+                        await Task.Run(() => FileOperationsService.DeleteDirectoryIfExists(stagingDir), CancellationToken.None);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning(ex, "Failed to cleanup staging directory: {StagingDir}", stagingDir);
+                    }
                 }
             }
         }

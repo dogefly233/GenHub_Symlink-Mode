@@ -94,6 +94,7 @@ public static class ContentPipelineModule
     private static void AddCoreServices(IServiceCollection services)
     {
         // Register content orchestrator as singleton (desktop app has no HTTP request scope)
+        services.AddSingleton<ContentAcquisitionStagingRegistry>();
         services.AddSingleton<IContentOrchestrator, ContentOrchestrator>();
 
         // Register core hash provider

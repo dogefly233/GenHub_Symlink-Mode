@@ -58,7 +58,10 @@ public class DownloadService(
     {
         private readonly object progressLock = new();
         private long downloadedBytes;
-        private DateTime lastProgressReport = DateTime.UtcNow;
+
+        // Report the first chunk immediately so large parallel downloads do not look stuck
+        // at 0% while their first full reporting interval elapses.
+        private DateTime lastProgressReport = DateTime.MinValue;
 
         public void OnBytesRead(int bytesRead)
         {
