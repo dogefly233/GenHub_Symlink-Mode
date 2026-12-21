@@ -81,6 +81,20 @@
                             </StackPanel>
                         </Border>
 
+                        <Border Classes="settings-card" Margin="0">
+                            <StackPanel Spacing="8">
+                                <TextBlock Classes="row-label" Text="{localization:Localize GameProfiles.General.DescriptionTitle}" />
+                                <TextBox Classes="form-field"
+                                         Text="{Binding Description, Mode=TwoWay}"
+                                         Watermark="{localization:Localize GameProfiles.General.DescriptionWatermark}"
+                                         AcceptsReturn="True"
+                                         TextWrapping="Wrap"
+                                         MinHeight="84"
+                                         MaxHeight="160"
+                                         VerticalContentAlignment="Top" />
+                            </StackPanel>
+                        </Border>
+
                         <Border Classes="settings-card" IsVisible="{Binding IsSteamLaunchSupported}" Margin="0">
                             <Grid ColumnDefinitions="*,Auto">
                                 <StackPanel VerticalAlignment="Center">

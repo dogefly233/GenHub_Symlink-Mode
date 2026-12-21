@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.Input;
 using GenHub.Core.Constants;
 using GenHub.Core.Interfaces.GameProfiles;
 using GenHub.Core.Models.Enums;
+using GenHub.Core.Models.GameProfile;
 using GenHub.Infrastructure.Converters;
 using System;
 using System.Collections.Generic;
@@ -130,6 +131,11 @@ public partial class GameProfileItemViewModel
     public bool HasLibraryLastPlayed => LastPlayedAt.HasValue;
 
     /// <summary>
+    /// Gets the user-editable introduction shown on the profile home page.
+    /// </summary>
+    public string LibraryDescription => LibraryProfile.Description ?? string.Empty;
+
+    /// <summary>
     /// Gets the latest saved profile snapshot behind the library captions.
     /// </summary>
     internal IGameProfile LibraryProfile => _libraryProfile ?? Profile;
@@ -160,6 +166,7 @@ public partial class GameProfileItemViewModel
         OnPropertyChanged(nameof(LibraryModCount));
         OnPropertyChanged(nameof(LibraryAddonCount));
         OnPropertyChanged(nameof(LibraryOtherContentCount));
+        OnPropertyChanged(nameof(LibraryDescription));
     }
 
     /// <summary>
@@ -216,13 +223,7 @@ public partial class GameProfileItemViewModel
     [RelayCommand]
     private void OpenGameFolder()
     {
-        var executablePath = LibraryProfile.ExecutablePath;
-        var directory = string.IsNullOrWhiteSpace(executablePath)
-            ? null
-            : Path.GetDirectoryName(executablePath);
-        OpenFolder(string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory)
-            ? GetUserDataDirectory()
-            : directory);
+        OpenFolder(ResolveGameDirectory() ?? GetUserDataDirectory());
     }
 
     [RelayCommand]
@@ -240,6 +241,34 @@ public partial class GameProfileItemViewModel
     {
         var ids = LibraryProfile.EnabledContentIds ?? [];
         return ids.Count(id => contentTypes.Contains(GetEnabledContentType(id), StringComparer.OrdinalIgnoreCase));
+    }
+
+    private string? ResolveGameDirectory()
+    {
+        var candidates = new[]
+        {
+            LibraryProfile.CustomExecutablePath,
+            LibraryProfile.ExecutablePath,
+            LibraryProfile.GameClient?.ExecutablePath,
+            LibraryProfile.GameClient?.WorkingDirectory,
+            (LibraryProfile as GameProfile)?.WorkingDirectory,
+        };
+
+        foreach (var path in candidates)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                continue;
+            }
+
+            var directory = Directory.Exists(path) ? path : Path.GetDirectoryName(path);
+            if (!string.IsNullOrWhiteSpace(directory) && Directory.Exists(directory))
+            {
+                return directory!;
+            }
+        }
+
+        return null;
     }
 
     private string GetUserDataDirectory()
