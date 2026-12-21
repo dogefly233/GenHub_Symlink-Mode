@@ -70,85 +70,44 @@
         <Panel Margin="32,0,32,24">
             <StackPanel x:Name="GeneralPage"
                         IsVisible="{Binding SelectedPage, Converter={StaticResource EqualityConverter}, ConverterParameter={x:Static vm:ProfileSettingsPage.General}}">
-                <Grid ColumnDefinitions="*,*" Margin="0,0,0,8">
-                    <StackPanel Grid.Column="0" Spacing="8" Margin="0,0,8,0">
-                        <Border Classes="settings-card" Margin="0">
-                            <StackPanel Spacing="8">
-                                <TextBlock Classes="row-label" Text="{localization:Localize GameProfiles.General.ProfileName}" />
-                                <TextBox Classes="form-field"
-                                         Text="{Binding Name, Mode=TwoWay}"
-                                         Watermark="{localization:Localize GameProfiles.General.ProfileNameWatermark}" />
-                            </StackPanel>
-                        </Border>
+                <Border Classes="settings-card">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" MinWidth="140" />
+                            <ColumnDefinition Width="2*" MaxWidth="324" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Classes="row-label" Text="{localization:Localize GameProfiles.General.ProfileName}" />
+                        <TextBox Grid.Column="1" Classes="form-field row-control"
+                                 Text="{Binding Name, Mode=TwoWay}"
+                                 Watermark="{localization:Localize GameProfiles.General.ProfileNameWatermark}" />
+                    </Grid>
+                </Border>
 
-                        <Border Classes="settings-card" IsVisible="{Binding IsSteamLaunchSupported}" Margin="0">
-                            <Grid ColumnDefinitions="*,Auto">
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Classes="row-label" Text="{localization:Localize GameProfiles.General.SteamLaunch}" />
-                                    <TextBlock Classes="row-hint" Text="{localization:Localize GameProfiles.General.SteamLaunchDescription}" />
-                                </StackPanel>
-                                <ToggleSwitch Grid.Column="1"
-                                              x:Name="SteamLaunchToggle"
-                                              IsChecked="{Binding UseSteamLaunch}"
-                                              IsEnabled="{Binding CanEditImmutableMetadata}"
-                                              OnContent="{x:Null}"
-                                              OffContent="{x:Null}"
-                                              HorizontalAlignment="Right"
-                                              VerticalAlignment="Center"
-                                              AutomationProperties.Name="{localization:Localize GameProfiles.General.SteamLaunch}" />
-                            </Grid>
-                        </Border>
-
-                        <TextBlock x:Name="LaunchConfigurationLockedReason"
-                                   Text="{localization:Localize GameProfiles.General.LaunchConfigurationLocked}"
-                                   IsVisible="{Binding IsHotswapMode}"
-                                   Foreground="{DynamicResource WarningBrush}"
-                                   FontSize="12"
-                                   Margin="0,4,0,0"
-                                   TextWrapping="Wrap" />
-                    </StackPanel>
-
-                    <Border Grid.Column="1" Classes="settings-card" Margin="8,0,0,0" VerticalAlignment="Top">
-                        <StackPanel Spacing="12">
-                            <Grid ColumnDefinitions="Auto,*">
-                                <Border Width="56" Height="56" CornerRadius="12"
-                                        Background="{DynamicResource AccentTintBackgroundBrush}"
-                                        ClipToBounds="True">
-                                    <Image Source="{Binding IconPath, Converter={StaticResource StringToImageConverter}}"
-                                           Stretch="UniformToFill" />
-                                </Border>
-                                <StackPanel Grid.Column="1" Margin="14,0,0,0" Spacing="4" VerticalAlignment="Center">
-                                    <TextBlock Classes="row-label" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Classes="row-hint" Text="{Binding Description}"
-                                               IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                </StackPanel>
-                            </Grid>
-                            <Border Height="1" Background="{DynamicResource BorderBrush}" />
-                            <Grid ColumnDefinitions="*,Auto">
-                                <TextBlock Classes="row-hint"
-                                           Text="{localization:Localize GameProfiles.General.SummaryContentCountLabel}"
-                                           VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="1" Text="{Binding EnabledContent.Count}"
-                                           FontSize="16" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource TextPrimary}" />
-                            </Grid>
-                            <Grid ColumnDefinitions="*,Auto">
-                                <TextBlock Classes="row-hint"
-                                           Text="{localization:Localize GameProfiles.General.WorkspaceStrategy}"
-                                           VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="1" MaxWidth="180" TextWrapping="Wrap" TextAlignment="Right"
-                                           FontSize="12" Foreground="{DynamicResource TextPrimary}">
-                                    <TextBlock.Text>
-                                        <MultiBinding Converter="{x:Static conv:WorkspaceStrategyDisplayConverter.Description}">
-                                            <Binding Path="SelectedWorkspaceStrategy" />
-                                            <Binding Path="CurrentCulture" Source="{x:Static conv:WorkspaceStrategyDisplayConverter.LocalizationSource}" />
-                                        </MultiBinding>
-                                    </TextBlock.Text>
-                                </TextBlock>
-                            </Grid>
+                <Border Classes="settings-card" IsVisible="{Binding IsSteamLaunchSupported}">
+                    <Grid ColumnDefinitions="*,80">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Classes="row-label" Text="{localization:Localize GameProfiles.General.SteamLaunch}" />
+                            <TextBlock Classes="row-hint" Text="{localization:Localize GameProfiles.General.SteamLaunchDescription}" />
                         </StackPanel>
-                    </Border>
-                </Grid>
+                        <ToggleSwitch Grid.Column="1"
+                                      x:Name="SteamLaunchToggle"
+                                      IsChecked="{Binding UseSteamLaunch}"
+                                      IsEnabled="{Binding CanEditImmutableMetadata}"
+                                      OnContent="{x:Null}"
+                                      OffContent="{x:Null}"
+                                      HorizontalAlignment="Right"
+                                      VerticalAlignment="Center"
+                                      AutomationProperties.Name="{localization:Localize GameProfiles.General.SteamLaunch}" />
+                    </Grid>
+                </Border>
+
+                <TextBlock x:Name="LaunchConfigurationLockedReason"
+                           Text="{localization:Localize GameProfiles.General.LaunchConfigurationLocked}"
+                           IsVisible="{Binding IsHotswapMode}"
+                           Foreground="{DynamicResource WarningBrush}"
+                           FontSize="12"
+                           Margin="0,4,0,0"
+                           TextWrapping="Wrap" />
 
                 <Expander x:Name="AdvancedSection"
                           Header="{localization:Localize GameProfiles.General.Advanced}"

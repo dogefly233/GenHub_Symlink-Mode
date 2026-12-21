@@ -14,7 +14,7 @@
         x:Name="SettingsWindow"
         Title="{localization:Localize GameProfiles.Window.Title}"
         Width="1000" Height="760"
-        MinWidth="900" MinHeight="520"
+        MinWidth="720" MinHeight="520"
         CanResize="True"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource SurfaceBackgroundBrush}"

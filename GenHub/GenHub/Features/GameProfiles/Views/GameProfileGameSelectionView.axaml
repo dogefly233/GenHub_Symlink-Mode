@@ -52,10 +52,8 @@
         <StackPanel Margin="32,0,32,24">
             <TextBlock Classes="row-hint" Text="{localization:Localize GameProfiles.Game.Summary}" />
 
-            <Grid ColumnDefinitions="*,*" Margin="0,0,0,8">
-                <StackPanel Grid.Column="0" Margin="0,0,8,0">
-                <TextBlock Classes="group-header" Text="{localization:Localize GameProfiles.Game.InstallationHeader}" />
-                <Border x:Name="InstallationCard" Classes="section-card">
+            <TextBlock Classes="group-header" Text="{localization:Localize GameProfiles.Game.InstallationHeader}" />
+            <Border x:Name="InstallationCard" Classes="section-card">
                 <StackPanel>
                     <TextBlock Classes="row-hint" Margin="20,16"
                                Text="{localization:Localize GameProfiles.Game.ToolProfile.Message}"
@@ -92,12 +90,10 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
-                </Border>
-                </StackPanel>
+            </Border>
 
-                <StackPanel Grid.Column="1" Margin="8,0,0,0">
-                <TextBlock Classes="group-header" Text="{localization:Localize GameProfiles.Game.ClientHeader}" />
-                <Border x:Name="ClientCard" Classes="section-card">
+            <TextBlock Classes="group-header" Text="{localization:Localize GameProfiles.Game.ClientHeader}" />
+            <Border x:Name="ClientCard" Classes="section-card">
                 <StackPanel>
                     <TextBlock Classes="row-hint" Margin="20,16"
                                Text="{localization:Localize GameProfiles.Game.NoClients}"
@@ -130,9 +126,7 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
-                </Border>
-                </StackPanel>
-            </Grid>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>
