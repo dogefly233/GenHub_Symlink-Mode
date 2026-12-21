@@ -54,14 +54,35 @@ public class DownloadService(
         long totalBytes,
         string fileName,
         Stopwatch stopwatch,
-        CancellationTokenSource cts)
+        CancellationTokenSource cts,
+        long initialDownloadedBytes,
+        string checkpointPath)
     {
         private readonly object progressLock = new();
-        private long downloadedBytes;
+        private long downloadedBytes = initialDownloadedBytes;
 
         // Report the first chunk immediately so large parallel downloads do not look stuck
         // at 0% while their first full reporting interval elapses.
         private DateTime lastProgressReport = DateTime.MinValue;
+
+        public void MarkChunkCompleted(int chunkIndex)
+        {
+            lock (progressLock)
+            {
+                try
+                {
+                    File.AppendAllText(checkpointPath, chunkIndex.ToString() + Environment.NewLine);
+                }
+                catch (IOException)
+                {
+                    // Progress checkpoints are an optimization; the download itself can continue.
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    // Progress checkpoints are an optimization; the download itself can continue.
+                }
+            }
+        }
 
         public void OnBytesRead(int bytesRead)
         {
@@ -242,6 +263,43 @@ public class DownloadService(
 
         entityTag = null;
         return false;
+    }
+
+    private static bool TryReadParallelCheckpoint(
+        string checkpointPath,
+        long totalBytes,
+        int chunkCount,
+        out HashSet<int> completedChunks)
+    {
+        completedChunks = [];
+        try
+        {
+            var lines = File.ReadAllLines(checkpointPath);
+            if (lines.Length == 0 || !long.TryParse(lines[0], out var savedTotalBytes) || savedTotalBytes != totalBytes)
+            {
+                return false;
+            }
+
+            for (var i = 1; i < lines.Length; i++)
+            {
+                if (int.TryParse(lines[i], out var chunkIndex) &&
+                    chunkIndex >= 0 &&
+                    chunkIndex < chunkCount)
+                {
+                    completedChunks.Add(chunkIndex);
+                }
+            }
+
+            return true;
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     private static void ReportDownloadProgress(
@@ -570,18 +628,47 @@ public class DownloadService(
         var concurrency = Math.Clamp(configuration.ParallelConcurrency, 2, DownloadDefaults.MaxParallelChunkConcurrency);
         var chunkSize = DownloadDefaults.ParallelDownloadChunkSizeBytes;
         var chunkCount = (int)Math.Ceiling((double)context.TotalBytes / chunkSize);
+        var checkpointPath = $"{configuration.DestinationPath}.chunks";
+        var completedChunks = new HashSet<int>();
+        var resumingChunks = configuration.EnableResumption
+            && File.Exists(checkpointPath)
+            && File.Exists($"{configuration.DestinationPath}.etag")
+            && File.Exists(configuration.DestinationPath)
+            && new FileInfo(configuration.DestinationPath).Length == context.TotalBytes
+            && TryReadParallelCheckpoint(checkpointPath, context.TotalBytes, chunkCount, out completedChunks);
+        if (!resumingChunks)
+        {
+            completedChunks.Clear();
+            TryDeleteFile(checkpointPath);
+            try
+            {
+                File.WriteAllText(checkpointPath, context.TotalBytes.ToString() + Environment.NewLine);
+            }
+            catch (IOException)
+            {
+                // Progress checkpoints are an optimization; the download itself can continue.
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // Progress checkpoints are an optimization; the download itself can continue.
+            }
+        }
+
+        var initialDownloadedBytes = completedChunks.Sum(
+            index => Math.Min(chunkSize, context.TotalBytes - ((long)index * chunkSize)));
 
         logger.LogInformation(
-            "Downloading {FileName} ({TotalBytes:N0} bytes) via parallel chunk mode ({Concurrency} connections, {ChunkCount} chunks of {ChunkSize:N0} bytes)",
+            "Downloading {FileName} ({TotalBytes:N0} bytes) via parallel chunk mode ({Concurrency} connections, {ChunkCount} chunks of {ChunkSize:N0} bytes, {ResumedChunks} chunks already complete)",
             fileName,
             context.TotalBytes,
             concurrency,
             chunkCount,
-            chunkSize);
+            chunkSize,
+            completedChunks.Count);
 
         using (var fileHandle = File.OpenHandle(
             configuration.DestinationPath,
-            FileMode.Create,
+            resumingChunks ? FileMode.OpenOrCreate : FileMode.Create,
             FileAccess.Write,
             FileShare.ReadWrite,
             FileOptions.Asynchronous))
@@ -595,7 +682,9 @@ public class DownloadService(
                 context.TotalBytes,
                 fileName,
                 stopwatch,
-                cts);
+                cts,
+                initialDownloadedBytes,
+                checkpointPath);
             var bufferSize = Math.Max(configuration.BufferSize, DownloadDefaults.ParallelChunkBufferSizeBytes);
 
             var parallelOptions = new ParallelOptions
@@ -606,6 +695,11 @@ public class DownloadService(
 
             await Parallel.ForEachAsync(Enumerable.Range(0, chunkCount), parallelOptions, async (chunkIndex, token) =>
             {
+                if (completedChunks.Contains(chunkIndex))
+                {
+                    return;
+                }
+
                 var start = (long)chunkIndex * chunkSize;
                 var end = Math.Min(start + chunkSize - 1, context.TotalBytes - 1);
                 var expectedChunkBytes = end - start + 1;
@@ -626,9 +720,11 @@ public class DownloadService(
                     bufferSize,
                     progressTracker,
                     token).ConfigureAwait(false);
+                progressTracker.MarkChunkCompleted(chunkIndex);
             }).ConfigureAwait(false);
         }
 
+        TryDeleteFile(checkpointPath);
         return context.TotalBytes;
     }
 
@@ -708,8 +804,10 @@ public class DownloadService(
         CancellationToken cancellationToken)
     {
         var destFileInfo = new FileInfo(configuration.DestinationPath);
+        var parallelCheckpointPath = $"{configuration.DestinationPath}.chunks";
         if (destFileInfo.Exists && await TrySkipAlreadyCompletedDownloadAsync(configuration, cancellationToken))
         {
+            TryDeleteFile(parallelCheckpointPath);
             TrackDownloadCompleted(configuration, destFileInfo.Length, TimeSpan.Zero);
             return DownloadResult.CreateSuccess(configuration.DestinationPath, destFileInfo.Length, TimeSpan.Zero, true);
         }
@@ -719,14 +817,20 @@ public class DownloadService(
             && TryParseEntityTag(configEtag, out var parsedConfigEtag)
             && TryReadSidecarEtag(etagSidecarPath, out var parsedSidecarEtag)
             && string.Equals(parsedConfigEtag.Tag, parsedSidecarEtag.Tag, StringComparison.Ordinal);
+        var hasParallelCheckpoint = configuration.EnableResumption
+            && configuration.EnableParallelDownload
+            && destFileInfo.Exists
+            && File.Exists(parallelCheckpointPath)
+            && hasMatchingSidecar;
 
         var existingBytes = (configuration.EnableResumption
             && destFileInfo.Exists
-            && hasMatchingSidecar)
+            && hasMatchingSidecar
+            && !hasParallelCheckpoint)
             ? destFileInfo.Length
             : 0L;
 
-        if (existingBytes == 0)
+        if (existingBytes == 0 && !hasParallelCheckpoint)
         {
             TryDeleteFile(etagSidecarPath);
         }
@@ -777,10 +881,15 @@ public class DownloadService(
                 logger.LogWarning(ex, "Parallel chunk download failed for {Url}. Falling back to sequential download.", configuration.Url);
                 TryDeleteFile(configuration.DestinationPath);
                 TryDeleteFile(etagSidecarPath);
+                TryDeleteFile(parallelCheckpointPath);
                 cts.CancelAfter(configuration.Timeout);
 
                 connection = await EstablishDownloadConnectionAsync(configuration, validator, 0, cts);
             }
+        }
+        else
+        {
+            TryDeleteFile(parallelCheckpointPath);
         }
 
         using (connection.Response)
@@ -913,6 +1022,7 @@ public class DownloadService(
         CancellationToken cancellationToken)
     {
         TryDeleteFile($"{configuration.DestinationPath}.etag");
+        TryDeleteFile($"{configuration.DestinationPath}.chunks");
 
         if (string.IsNullOrWhiteSpace(configuration.ExpectedHash))
         {
