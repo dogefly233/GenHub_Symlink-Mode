@@ -6,9 +6,9 @@ archive content stay on the existing CAS snapshot pipeline.
 
 ## 0. Fork notes / 分叉说明
 
-> This section is the fork-specific context that used to live in the repository
-> README. Keep the upstream README unchanged in the pull request; the feature
-> documentation lives here.
+> This section is the fork-specific context for the original Live mode work.
+> The current fork overview now lives in the repository README; this document
+> remains the technical design and scope record for Live mode.
 
 ### 中文
 
