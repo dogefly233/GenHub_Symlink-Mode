@@ -76,8 +76,8 @@ public partial class ContentDetailViewModel
         !IsDownloading &&
         !IsExportingLiveSource &&
         contentStorageService != null &&
-        (IsDownloaded ||
-         (SelectedDownloadableItem == null || SelectedDownloadableItem.File != null));
+        !IsDownloaded &&
+        (SelectedDownloadableItem == null || SelectedDownloadableItem.File != null);
 
     private static string SanitizeDirectoryName(string? name)
     {
