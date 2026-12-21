@@ -94,6 +94,7 @@ public sealed class ContentDownloadCoordinator(
 
     private readonly ConcurrentDictionary<string, InFlightDownload> _inFlightDownloads = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, Action> _externalCancellations = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, ContentSearchResult> _pausedDownloads = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Computes the download key for a content item.
@@ -110,7 +111,7 @@ public sealed class ContentDownloadCoordinator(
     }
 
     /// <inheritdoc />
-    public bool HasActiveDownloads => !_inFlightDownloads.IsEmpty;
+    public bool HasActiveDownloads => !_inFlightDownloads.IsEmpty || !_externalCancellations.IsEmpty;
 
     /// <inheritdoc />
     public bool IsDownloading(ContentSearchResult searchResult)
@@ -184,6 +185,8 @@ public sealed class ContentDownloadCoordinator(
             return false;
         }
 
+        _pausedDownloads.TryRemove(contentKey, out _);
+
         if (_externalCancellations.TryGetValue(contentKey, out var externalCancel))
         {
             try
@@ -229,6 +232,68 @@ public sealed class ContentDownloadCoordinator(
         {
             _externalCancellations.TryRemove(contentKey, out _);
         }
+    }
+
+    /// <inheritdoc />
+    public bool PauseDownload(string contentKey)
+    {
+        if (string.IsNullOrWhiteSpace(contentKey))
+        {
+            return false;
+        }
+
+        if (_externalCancellations.ContainsKey(contentKey))
+        {
+            return false;
+        }
+
+        if (!_inFlightDownloads.TryGetValue(contentKey, out var inFlight) || !IsInFlightActive(inFlight))
+        {
+            return false;
+        }
+
+        if (inFlight.SearchResult == null)
+        {
+            return false;
+        }
+
+        _pausedDownloads[contentKey] = inFlight.SearchResult;
+        try
+        {
+            inFlight.InternalCts.Cancel();
+            return true;
+        }
+        catch (ObjectDisposedException)
+        {
+            _pausedDownloads.TryRemove(contentKey, out _);
+            return false;
+        }
+    }
+
+    /// <inheritdoc />
+    public bool ResumePausedDownload(string contentKey)
+    {
+        if (string.IsNullOrWhiteSpace(contentKey) || !_pausedDownloads.TryRemove(contentKey, out var searchResult))
+        {
+            return false;
+        }
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await DownloadContentAsync(searchResult, null, CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                // The caller can cancel the resumed task again through the task panel.
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Could not resume paused download {Key}", contentKey);
+            }
+        });
+        return true;
     }
 
     /// <inheritdoc />

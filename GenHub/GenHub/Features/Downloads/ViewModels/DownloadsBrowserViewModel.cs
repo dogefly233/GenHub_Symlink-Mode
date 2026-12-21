@@ -4431,6 +4431,10 @@ public sealed partial class DownloadsBrowserViewModel(
                 ActiveDownloadTasks.Add(task);
             }
 
+            task.CanPause = IsCoordinatorManagedTask(message.ContentKey);
+            task.IsPaused = false;
+            task.CanResume = false;
+            task.PauseResumeText = GetTaskLabel("Downloads.Tasks.Pause", "Pause");
             task.ProgressPercentage = 0;
             task.StatusMessage = ContentConstants.StartingDownloadStatusMessage;
             HasActiveDownloadTasks = ActiveDownloadTasks.Count > 0;
@@ -4453,6 +4457,12 @@ public sealed partial class DownloadsBrowserViewModel(
                 ActiveDownloadTasks.Add(task);
             }
 
+            task.CanPause = IsCoordinatorManagedTask(message.ContentKey);
+            if (task.IsPaused)
+            {
+                return;
+            }
+
             task.ProgressPercentage = Math.Clamp(message.ProgressPercentage, 0, 100);
             task.StatusMessage = message.StatusMessage;
             HasActiveDownloadTasks = ActiveDownloadTasks.Count > 0;
@@ -4469,6 +4479,15 @@ public sealed partial class DownloadsBrowserViewModel(
         Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
             var task = FindDownloadTask(message.ContentKey);
+            if (task != null && task.IsPaused)
+            {
+                task.ProgressPercentage = 0;
+                task.StatusMessage = GetTaskLabel("Downloads.Tasks.Paused", "Paused");
+                task.PauseResumeText = GetTaskLabel("Downloads.Tasks.Resume", "Resume");
+                task.CanResume = true;
+                return;
+            }
+
             if (task != null)
             {
                 ActiveDownloadTasks.Remove(task);
@@ -4482,11 +4501,29 @@ public sealed partial class DownloadsBrowserViewModel(
         ActiveDownloadTasks.FirstOrDefault(task =>
             string.Equals(task.ContentKey, contentKey, StringComparison.OrdinalIgnoreCase));
 
+    private bool IsCoordinatorManagedTask(string contentKey) =>
+        (_downloadCoordinator?.GetActiveDownloads() ?? []).Any(task =>
+            string.Equals(task.ContentKey, contentKey, StringComparison.OrdinalIgnoreCase)) == true;
+
+    private string GetTaskLabel(string key, string fallback) =>
+        _localizationService?.GetString(key) is { Length: > 0 } localized &&
+        !string.Equals(localized, key, StringComparison.Ordinal)
+            ? localized
+            : fallback;
+
     [RelayCommand]
     private void CancelDownloadTask(DownloadTaskItemViewModel? task)
     {
         if (task == null)
         {
+            return;
+        }
+
+        if (task.IsPaused)
+        {
+            _downloadCoordinator?.CancelDownload(task.ContentKey);
+            ActiveDownloadTasks.Remove(task);
+            HasActiveDownloadTasks = ActiveDownloadTasks.Count > 0;
             return;
         }
 
@@ -4498,6 +4535,43 @@ public sealed partial class DownloadsBrowserViewModel(
 
         task.StatusMessage = _localizationService?.GetString("Downloads.Tasks.NotActive") ?? "No longer downloading";
         HasActiveDownloadTasks = ActiveDownloadTasks.Count > 0;
+    }
+
+    [RelayCommand]
+    private void PauseOrResumeDownloadTask(DownloadTaskItemViewModel? task)
+    {
+        if (task == null || !task.CanPause)
+        {
+            return;
+        }
+
+        if (task.IsPaused)
+        {
+            if (!task.CanResume)
+            {
+                return;
+            }
+
+            if (_downloadCoordinator?.ResumePausedDownload(task.ContentKey) == true)
+            {
+                task.StatusMessage = GetTaskLabel("Downloads.Tasks.Resuming", "Resuming...");
+                task.CanResume = false;
+            }
+
+            return;
+        }
+
+        task.IsPaused = true;
+        if (_downloadCoordinator?.PauseDownload(task.ContentKey) == true)
+        {
+            task.StatusMessage = GetTaskLabel("Downloads.Tasks.Paused", "Paused");
+            task.CanResume = false;
+            task.ProgressPercentage = 0;
+            return;
+        }
+
+        task.IsPaused = false;
+        task.StatusMessage = _localizationService?.GetString("Downloads.Tasks.NotActive") ?? "No longer downloading";
     }
 
     private async Task HandleSuccessfulAcquisitionAsync(ContentGridItemViewModel item, ContentManifest manifest)

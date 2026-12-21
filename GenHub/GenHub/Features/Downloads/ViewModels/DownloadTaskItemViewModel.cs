@@ -36,4 +36,20 @@ public sealed partial class DownloadTaskItemViewModel : ObservableObject
     /// <summary>Gets or sets the latest status message.</summary>
     [ObservableProperty]
     private string _statusMessage = string.Empty;
+
+    /// <summary>Gets or sets a value indicating whether this task is paused.</summary>
+    [ObservableProperty]
+    private bool _isPaused;
+
+    /// <summary>Gets or sets a value indicating whether the paused transfer has fully stopped and can be resumed.</summary>
+    [ObservableProperty]
+    private bool _canResume;
+
+    /// <summary>Gets or sets a value indicating whether this task can be paused.</summary>
+    [ObservableProperty]
+    private bool _canPause;
+
+    /// <summary>Gets or sets the pause/resume button label.</summary>
+    [ObservableProperty]
+    private string _pauseResumeText = string.Empty;
 }

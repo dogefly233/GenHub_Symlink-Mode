@@ -75,4 +75,19 @@ public interface IContentDownloadCoordinator
     /// </summary>
     /// <param name="contentKey">The task key supplied to <see cref="TryRegisterExternalDownload"/>.</param>
     void UnregisterExternalDownload(string contentKey);
+
+    /// <summary>
+    /// Pauses a coordinator-managed download by cancelling its current transfer while keeping
+    /// enough state to start it again on resume.
+    /// </summary>
+    /// <param name="contentKey">The coordinator task key.</param>
+    /// <returns>True when the task was paused.</returns>
+    bool PauseDownload(string contentKey);
+
+    /// <summary>
+    /// Resumes a paused download. Providers without resumable staging restart the transfer.
+    /// </summary>
+    /// <param name="contentKey">The coordinator task key.</param>
+    /// <returns>True when a paused task was found and restarted.</returns>
+    bool ResumePausedDownload(string contentKey);
 }
