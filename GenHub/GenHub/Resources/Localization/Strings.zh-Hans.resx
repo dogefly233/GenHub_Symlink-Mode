@@ -9742,7 +9742,7 @@ GenHub 在 **设置 -&gt; 游戏配置** 下支持四种文件链接策略：
     <value>新闻动态</value>
   </data>
   <data name="GenLauncher.Prefix.Discord" xml:space="preserve">
-    <value>不和谐</value>
+    <value>Discord</value>
   </data>
   <data name="GenLauncher.Prefix.ModDb" xml:space="preserve">
     <value>模块化数据库</value>
@@ -11260,7 +11260,7 @@ GenHub 在 **设置 -&gt; 游戏配置** 下支持四种文件链接策略：
     <value>您的发布者身份。此信息嵌入在您制作的所有目录中。</value>
   </data>
   <data name="Tools.PublisherStudio.Profile.SupportDiscord" xml:space="preserve">
-    <value>支持/不和谐 URL</value>
+    <value>支持 / Discord URL</value>
   </data>
   <data name="Tools.PublisherStudio.Profile.Tags" xml:space="preserve">
     <value>标签（逗号分隔）</value>
