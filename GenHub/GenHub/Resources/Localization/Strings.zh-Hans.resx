@@ -4424,7 +4424,7 @@
     <value>内容预览</value>
   </data>
   <data name="Profiles.AddLocalContent.NameLabel" xml:space="preserve">
-    <value>姓名</value>
+    <value>名称</value>
   </data>
   <data name="Profiles.AddLocalContent.NameWatermark" xml:space="preserve">
     <value>例如我的真棒模组</value>
@@ -4445,7 +4445,7 @@
     <value>选择作为主要可执行文件</value>
   </data>
   <data name="Profiles.AddLocalContent.SourceLabel" xml:space="preserve">
-    <value>消息来源</value>
+    <value>内容路径</value>
   </data>
   <data name="Profiles.AddLocalContent.Subtitle" xml:space="preserve">
     <value>拖放配置或文件夹，或在下面浏览。</value>
