@@ -4256,7 +4256,7 @@
     <value>其他</value>
   </data>
   <data name="Downloads.Browser.MyDownloads" xml:space="preserve">
-    <value>我的下载</value>
+    <value>我的已下载与已注册内容</value>
   </data>
   <data name="Downloads.Card.Includes" xml:space="preserve">
     <value>包含</value>

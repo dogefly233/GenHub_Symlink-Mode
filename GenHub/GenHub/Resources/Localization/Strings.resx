@@ -4256,7 +4256,7 @@ This will modify game files and configuration settings at:
     <value>Other</value>
   </data>
   <data name="Downloads.Browser.MyDownloads" xml:space="preserve">
-    <value>My Downloads</value>
+    <value>My downloaded &amp; registered content</value>
   </data>
   <data name="Downloads.Card.Includes" xml:space="preserve">
     <value>Includes</value>

@@ -386,7 +386,7 @@ public static class PublisherInfoConstants
     public static class DownloadedContent
     {
         /// <summary>Display name for the downloaded-content library.</summary>
-        public const string Name = "My Downloads";
+        public const string Name = "My downloaded & registered content";
 
         /// <summary>Logo source for the downloaded-content library.</summary>
         public const string LogoSource = DefaultGenHubIconSource;
