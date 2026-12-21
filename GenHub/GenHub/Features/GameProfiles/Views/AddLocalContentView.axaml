@@ -73,6 +73,35 @@
                                   Classes="form-field"/>
                     </StackPanel>
 
+                    <!-- Source mode -->
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="{localization:Localize Profiles.AddLocalContent.SourceModeLabel}" Classes="label"/>
+                        <RadioButton GroupName="LocalContentSourceMode"
+                                     IsChecked="{Binding IsSnapshotSource, Mode=TwoWay}"
+                                     Content="{localization:Localize Profiles.AddLocalContent.SnapshotModeLabel}"
+                                     Foreground="{DynamicResource TextPrimary}"/>
+                        <TextBlock Text="{localization:Localize Profiles.AddLocalContent.SnapshotModeDescription}"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   FontSize="11.5"
+                                   TextWrapping="Wrap"
+                                   IsVisible="{Binding !IsLiveSource}"/>
+                        <RadioButton GroupName="LocalContentSourceMode"
+                                     IsChecked="{Binding IsLiveSource, Mode=TwoWay}"
+                                     Content="{localization:Localize Profiles.AddLocalContent.LiveModeLabel}"
+                                     Foreground="{DynamicResource TextPrimary}"/>
+                        <Border Background="{DynamicResource DetailsBackground}"
+                                BorderBrush="{DynamicResource WarningBrush}"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="10"
+                                IsVisible="{Binding IsLiveSource}">
+                            <TextBlock Text="{localization:Localize Profiles.AddLocalContent.LiveModeWarning}"
+                                       Foreground="{DynamicResource TextSecondary}"
+                                       FontSize="11.5"
+                                       TextWrapping="Wrap"/>
+                        </Border>
+                    </StackPanel>
+
                     <!-- Source -->
                     <StackPanel Spacing="6">
                         <TextBlock Text="{localization:Localize Profiles.AddLocalContent.SourceLabel}" Classes="label"/>
@@ -90,30 +119,12 @@
                                         Command="{Binding BrowseFileCommand}"
                                         ToolTip.Tip="{localization:Localize Profiles.AddLocalContent.BrowseFiles}"
                                         Classes="icon-action"
-                                        IsEnabled="{Binding !IsLiveSource}"
+                                        IsVisible="{Binding !IsLiveSource}"
                                         AutomationProperties.Name="{localization:Localize Profiles.AddLocalContent.BrowseFiles}">
                                     <PathIcon Data="{StaticResource ToolIcon.PackageVariantClosed}"   />
                                 </Button>
                             </StackPanel>
                         </Grid>
-                    </StackPanel>
-
-                    <!-- Live content (developer mode) -->
-                    <StackPanel Spacing="6">
-                        <CheckBox IsChecked="{Binding IsLiveSource}"
-                                  Content="{localization:Localize Profiles.AddLocalContent.LiveModeLabel}"
-                                  Foreground="{DynamicResource TextPrimary}"/>
-                        <Border Background="{DynamicResource DetailsBackground}"
-                                BorderBrush="{DynamicResource WarningBrush}"
-                                BorderThickness="1"
-                                CornerRadius="6"
-                                Padding="10"
-                                IsVisible="{Binding IsLiveSource}">
-                            <TextBlock Text="{localization:Localize Profiles.AddLocalContent.LiveModeWarning}"
-                                       Foreground="{DynamicResource TextSecondary}"
-                                       FontSize="11.5"
-                                       TextWrapping="Wrap"/>
-                        </Border>
                     </StackPanel>
 
                     <!-- Status Message -->

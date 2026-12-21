@@ -86,6 +86,21 @@ public partial class AddLocalContentViewModel(
     public IReadOnlyList<ContentType> AvailableContentTypes =>
         IsLiveSource ? LiveContentTypes : AllowedContentTypes;
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the dialog is in snapshot mode.
+    /// </summary>
+    public bool IsSnapshotSource
+    {
+        get => !IsLiveSource;
+        set
+        {
+            if (value)
+            {
+                IsLiveSource = false;
+            }
+        }
+    }
+
     private readonly ILocalizationService? _localizationService = localizationService ?? LocalizationConverterHelper.ResolveLocalizationService();
     private readonly string _stagingPath = Path.Combine(Path.GetTempPath(), "GenHub_Staging_" + Guid.NewGuid());
     private string? _originalManifestId;
@@ -122,6 +137,7 @@ public partial class AddLocalContentViewModel(
     partial void OnIsLiveSourceChanged(bool value)
     {
         OnPropertyChanged(nameof(AvailableContentTypes));
+        OnPropertyChanged(nameof(IsSnapshotSource));
         if (value && !IsLiveContentType(SelectedContentType))
         {
             SelectedContentType = ContentType.Mod;

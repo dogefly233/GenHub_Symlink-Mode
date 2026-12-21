@@ -18850,10 +18850,10 @@ Error: فشل: {3}
     <value>Live mode needs an unpacked folder. Select the folder that contains Data/ or Art/.</value>
   </data>
   <data name="Profiles.AddLocalContent.LiveModeLabel" xml:space="preserve">
-    <value>Developer mode: link this folder live</value>
+    <value>Live link (developer mode)</value>
   </data>
   <data name="Profiles.AddLocalContent.LiveModeWarning" xml:space="preserve">
-    <value>The folder is linked into the workspace, not copied. GenHub never owns it: moving or deleting it breaks every profile that uses it. On Windows, enable Developer Mode or run GenHub as an administrator so links can be created.</value>
+    <value>Developer mode: this folder is linked into the workspace, not copied. GenHub never owns it: moving or deleting it breaks every profile that uses it. On Windows, enable Developer Mode or run GenHub as an administrator, or links cannot be created. Use this only if you are a Mod developer and understand the risks of editing a live source.</value>
   </data>
   <data name="Profiles.AddLocalContent.ProgressLiveAnalyzing" xml:space="preserve">
     <value>Indexing live content...</value>
@@ -18873,4 +18873,4 @@ Error: فشل: {3}
   <data name="Workspace.Live.Error.ResyncCancelled" xml:space="preserve">
     <value>تم إلغاء إعادة مزامنة المحتوى المباشر.</value>
   </data>
-</root>
+<data name="Profiles.AddLocalContent.SourceModeLabel" xml:space="preserve"><value>Source mode</value></data><data name="Profiles.AddLocalContent.SnapshotModeLabel" xml:space="preserve"><value>Snapshot import</value></data><data name="Profiles.AddLocalContent.SnapshotModeDescription" xml:space="preserve"><value>Files are copied into GenHub-managed content; later edits to the original files do not affect the profile.</value></data></root>

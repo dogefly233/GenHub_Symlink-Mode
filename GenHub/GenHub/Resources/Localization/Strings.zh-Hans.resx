@@ -18906,10 +18906,10 @@ ID 遵循“version.publisherId.contentType.contentId”并支持前缀匹配，
     <value>开发者模式只支持未打包的文件夹。请选择包含 Data/ 或 Art/ 的目录。</value>
   </data>
   <data name="Profiles.AddLocalContent.LiveModeLabel" xml:space="preserve">
-    <value>开发者模式：实时链接此文件夹</value>
+    <value>实时链接（Live，开发者模式）</value>
   </data>
   <data name="Profiles.AddLocalContent.LiveModeWarning" xml:space="preserve">
-    <value>该文件夹会被链接进工作区，而不是复制。GenHub 不拥有它：移动或删除它会破坏所有使用它的配置。在 Windows 上请开启开发者模式或以管理员身份运行 GenHub，否则无法创建链接。</value>
+    <value>开发者模式：该文件夹会被链接进工作区，而不是复制。GenHub 不拥有它：移动或删除它会破坏所有使用它的配置。在 Windows 上请开启开发者模式或以管理员身份运行 GenHub，否则无法创建链接。仅在你是 Mod 开发者并理解修改实时源的风险时使用。</value>
   </data>
   <data name="Profiles.AddLocalContent.ProgressLiveAnalyzing" xml:space="preserve">
     <value>正在索引实时内容...</value>
@@ -18929,4 +18929,4 @@ ID 遵循“version.publisherId.contentType.contentId”并支持前缀匹配，
   <data name="Workspace.Live.Error.ResyncCancelled" xml:space="preserve">
     <value>实时内容重新同步已取消。</value>
   </data>
-</root>
+<data name="Profiles.AddLocalContent.SourceModeLabel" xml:space="preserve"><value>来源方式</value></data><data name="Profiles.AddLocalContent.SnapshotModeLabel" xml:space="preserve"><value>快照导入</value></data><data name="Profiles.AddLocalContent.SnapshotModeDescription" xml:space="preserve"><value>文件会复制到 GenHub 管理的内容库；之后修改原文件不会影响此配置。</value></data></root>
