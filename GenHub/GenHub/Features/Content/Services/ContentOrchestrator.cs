@@ -476,7 +476,14 @@ public class ContentOrchestrator : IContentOrchestrator
             }
 
             // Step 4: Provider content preparation (download to staging)
-            var stagingDir = Path.Combine(Path.GetTempPath(), "GenHub", "Staging", manifest.Id);
+            // One acquisition gets its own staging directory. Reusing the manifest ID means
+            // two concurrent attempts (or a retry racing the previous cleanup) can delete
+            // each other's working directory and surface as Access denied.
+            var stagingDir = Path.Combine(
+                Path.GetTempPath(),
+                "GenHub",
+                "Staging",
+                $"{manifest.Id}-{Guid.NewGuid():N}");
             Directory.CreateDirectory(stagingDir);
 
             try
