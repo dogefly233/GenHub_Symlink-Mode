@@ -162,9 +162,62 @@
         </controls:SidebarLayout.PaneFooter>
 
         <!-- Main Content Area -->
-        <Grid Margin="16,8,16,16">
+        <Grid Margin="16,8,16,16" RowDefinitions="Auto,*">
+            <!-- Unified active download tasks, visible above both the browser and detail views. -->
+            <Border Grid.Row="0"
+                    IsVisible="{Binding HasActiveDownloadTasks}"
+                    Background="{DynamicResource SurfaceElevatedBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="12,10"
+                    Margin="0,0,0,12">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="{localization:Localize Downloads.Tasks.Title}"
+                               FontSize="14"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimary}" />
+                    <ScrollViewer MaxHeight="170" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding ActiveDownloadTasks}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="vm:DownloadTaskItemViewModel">
+                                        <Grid ColumnDefinitions="*,Auto"
+                                          RowDefinitions="Auto,Auto,Auto"
+                                          Margin="0,4">
+                                        <TextBlock Grid.Row="0" Grid.Column="0"
+                                                   Text="{Binding DisplayName}"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimary}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <Button Grid.Row="0" Grid.Column="1" Grid.RowSpan="3"
+                                                Classes="action-danger action-compact"
+                                                Content="{localization:Localize Downloads.Tasks.Cancel}"
+                                                Command="{Binding $parent[views:DownloadsBrowserView].((vm:DownloadsBrowserViewModel)DataContext).CancelDownloadTaskCommand}"
+                                                CommandParameter="{Binding}"
+                                                Margin="12,0,0,0"
+                                                VerticalAlignment="Center" />
+                                        <ProgressBar Grid.Row="1" Grid.Column="0"
+                                                     Value="{Binding ProgressPercentage}"
+                                                     Maximum="100"
+                                                     Height="4"
+                                                     Margin="0,5,0,4"
+                                                     Foreground="{DynamicResource SuccessBrush}"
+                                                     Background="{DynamicResource BorderBrush}" />
+                                        <TextBlock Grid.Row="2" Grid.Column="0"
+                                                   Text="{Binding StatusMessage}"
+                                                   FontSize="12"
+                                                   Foreground="{DynamicResource TextSecondary}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </StackPanel>
+            </Border>
+
             <!-- Browser View: dock the toolbar so the card grid cannot scroll underneath it. -->
-            <DockPanel IsVisible="{Binding !IsDetailViewVisible}">
+            <DockPanel Grid.Row="1" IsVisible="{Binding !IsDetailViewVisible}">
                 <!-- Persistent GenLauncher Live mode toggle, shown on the GenLauncher source page. -->
                 <Border DockPanel.Dock="Top"
                         IsVisible="{Binding IsGenLauncherSelected}"
@@ -474,7 +527,7 @@
             </DockPanel>
 
             <!-- Detail View Overlay -->
-            <Grid IsVisible="{Binding IsDetailViewVisible}" Background="Transparent">
+            <Grid Grid.Row="1" IsVisible="{Binding IsDetailViewVisible}" Background="Transparent">
                 <ContentControl Content="{Binding SelectedContent}" />
             </Grid>
         </Grid>

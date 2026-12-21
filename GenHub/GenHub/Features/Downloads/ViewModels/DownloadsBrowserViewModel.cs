@@ -256,6 +256,12 @@ public sealed partial class DownloadsBrowserViewModel(
     private bool _isLiveModeEnabled =
         (userSettingsService ?? serviceProvider.GetService<IUserSettingsService>())?.Get().DownloadGenLauncherAsLive ?? false;
 
+    /// <summary>Gets the currently active coordinator-managed download tasks.</summary>
+    public ObservableCollection<DownloadTaskItemViewModel> ActiveDownloadTasks { get; } = [];
+
+    [ObservableProperty]
+    private bool _hasActiveDownloadTasks;
+
     [ObservableProperty]
     private int _currentPage = 1;
 
@@ -437,6 +443,15 @@ public sealed partial class DownloadsBrowserViewModel(
             WeakReferenceMessenger.Default.Register<LiveDownloadModeChangedMessage>(
                 this,
                 static (recipient, message) => ((DownloadsBrowserViewModel)recipient).IsLiveModeEnabled = message.isEnabled);
+            WeakReferenceMessenger.Default.Register<ContentDownloadStartedMessage>(
+                this,
+                static (recipient, message) => ((DownloadsBrowserViewModel)recipient).OnDownloadTaskStarted(message));
+            WeakReferenceMessenger.Default.Register<ContentDownloadProgressMessage>(
+                this,
+                static (recipient, message) => ((DownloadsBrowserViewModel)recipient).OnDownloadTaskProgress(message));
+            WeakReferenceMessenger.Default.Register<ContentDownloadCompletedMessage>(
+                this,
+                static (recipient, message) => ((DownloadsBrowserViewModel)recipient).OnDownloadTaskCompleted(message));
             WeakReferenceMessenger.Default.Register<DownloadsBrowserViewModel, PublisherSubscriptionsChangedMessage>(
                 this,
                 static (recipient, _) => recipient.OnPublisherSubscriptionsChanged());
@@ -532,6 +547,9 @@ public sealed partial class DownloadsBrowserViewModel(
             {
                 WeakReferenceMessenger.Default.Unregister<ContentLibraryClearedMessage>(this);
                 WeakReferenceMessenger.Default.Unregister<LiveDownloadModeChangedMessage>(this);
+                WeakReferenceMessenger.Default.Unregister<ContentDownloadStartedMessage>(this);
+                WeakReferenceMessenger.Default.Unregister<ContentDownloadProgressMessage>(this);
+                WeakReferenceMessenger.Default.Unregister<ContentDownloadCompletedMessage>(this);
                 WeakReferenceMessenger.Default.Unregister<PublisherSubscriptionsChangedMessage>(this);
                 WeakReferenceMessenger.Default.Unregister<PublisherSubscriptionRemovedMessage>(this);
                 contentStateService.ContentStateChanged -= OnContentStateChanged;
@@ -4395,6 +4413,91 @@ public sealed partial class DownloadsBrowserViewModel(
                 item.ClearInactiveDownloadStatus();
             }
         }
+    }
+
+    private void OnDownloadTaskStarted(ContentDownloadStartedMessage message)
+    {
+        if (message.ContentKey.StartsWith(ContentConstants.SampleContentKeyPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            var task = FindDownloadTask(message.ContentKey);
+            if (task == null)
+            {
+                task = new DownloadTaskItemViewModel(message.ContentKey, message.ContentName, message.ProviderName);
+                ActiveDownloadTasks.Add(task);
+            }
+
+            task.ProgressPercentage = 0;
+            task.StatusMessage = ContentConstants.StartingDownloadStatusMessage;
+            HasActiveDownloadTasks = ActiveDownloadTasks.Count > 0;
+        });
+    }
+
+    private void OnDownloadTaskProgress(ContentDownloadProgressMessage message)
+    {
+        if (message.ContentKey.StartsWith(ContentConstants.SampleContentKeyPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            var task = FindDownloadTask(message.ContentKey);
+            if (task == null)
+            {
+                task = new DownloadTaskItemViewModel(message.ContentKey, message.ContentName, message.ProviderName);
+                ActiveDownloadTasks.Add(task);
+            }
+
+            task.ProgressPercentage = Math.Clamp(message.ProgressPercentage, 0, 100);
+            task.StatusMessage = message.StatusMessage;
+            HasActiveDownloadTasks = ActiveDownloadTasks.Count > 0;
+        });
+    }
+
+    private void OnDownloadTaskCompleted(ContentDownloadCompletedMessage message)
+    {
+        if (message.ContentKey.StartsWith(ContentConstants.SampleContentKeyPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            var task = FindDownloadTask(message.ContentKey);
+            if (task != null)
+            {
+                ActiveDownloadTasks.Remove(task);
+            }
+
+            HasActiveDownloadTasks = ActiveDownloadTasks.Count > 0;
+        });
+    }
+
+    private DownloadTaskItemViewModel? FindDownloadTask(string contentKey) =>
+        ActiveDownloadTasks.FirstOrDefault(task =>
+            string.Equals(task.ContentKey, contentKey, StringComparison.OrdinalIgnoreCase));
+
+    [RelayCommand]
+    private void CancelDownloadTask(DownloadTaskItemViewModel? task)
+    {
+        if (task == null)
+        {
+            return;
+        }
+
+        if (_downloadCoordinator?.CancelDownload(task.ContentKey) == true)
+        {
+            task.StatusMessage = _localizationService?.GetString("Downloads.Tasks.Cancelling") ?? "Cancelling...";
+            return;
+        }
+
+        task.StatusMessage = _localizationService?.GetString("Downloads.Tasks.NotActive") ?? "No longer downloading";
+        HasActiveDownloadTasks = ActiveDownloadTasks.Count > 0;
     }
 
     private async Task HandleSuccessfulAcquisitionAsync(ContentGridItemViewModel item, ContentManifest manifest)

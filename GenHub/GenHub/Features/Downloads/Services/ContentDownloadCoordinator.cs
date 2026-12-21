@@ -14,6 +14,7 @@ using GenHub.Core.Models.Results.Content;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -92,6 +93,7 @@ public sealed class ContentDownloadCoordinator(
     }
 
     private readonly ConcurrentDictionary<string, InFlightDownload> _inFlightDownloads = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, Action> _externalCancellations = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Computes the download key for a content item.
@@ -145,6 +147,88 @@ public sealed class ContentDownloadCoordinator(
         }
 
         return true;
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<ContentDownloadTaskInfo> GetActiveDownloads()
+    {
+        var tasks = new List<ContentDownloadTaskInfo>();
+        foreach (var pair in _inFlightDownloads)
+        {
+            var inFlight = pair.Value;
+            if (!IsInFlightActive(inFlight))
+            {
+                continue;
+            }
+
+            lock (inFlight.Lock)
+            {
+                tasks.Add(new ContentDownloadTaskInfo(
+                    pair.Key,
+                    inFlight.SearchResult?.Id,
+                    inFlight.SearchResult?.ProviderName,
+                    inFlight.SearchResult?.Name,
+                    inFlight.LastProgressPercentage,
+                    inFlight.LastStatusMessage));
+            }
+        }
+
+        return tasks;
+    }
+
+    /// <inheritdoc />
+    public bool CancelDownload(string contentKey)
+    {
+        if (string.IsNullOrWhiteSpace(contentKey))
+        {
+            return false;
+        }
+
+        if (_externalCancellations.TryGetValue(contentKey, out var externalCancel))
+        {
+            try
+            {
+                externalCancel();
+                return true;
+            }
+            catch (ObjectDisposedException)
+            {
+                return false;
+            }
+        }
+
+        if (!_inFlightDownloads.TryGetValue(contentKey, out var inFlight) ||
+            !IsInFlightActive(inFlight))
+        {
+            return false;
+        }
+
+        try
+        {
+            inFlight.InternalCts.Cancel();
+            return true;
+        }
+        catch (ObjectDisposedException)
+        {
+            return false;
+        }
+    }
+
+    /// <inheritdoc />
+    public bool TryRegisterExternalDownload(string contentKey, Action cancel)
+    {
+        return !string.IsNullOrWhiteSpace(contentKey) &&
+               cancel != null &&
+               _externalCancellations.TryAdd(contentKey, cancel);
+    }
+
+    /// <inheritdoc />
+    public void UnregisterExternalDownload(string contentKey)
+    {
+        if (!string.IsNullOrWhiteSpace(contentKey))
+        {
+            _externalCancellations.TryRemove(contentKey, out _);
+        }
     }
 
     /// <inheritdoc />

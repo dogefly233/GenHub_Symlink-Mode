@@ -47,4 +47,32 @@ public interface IContentDownloadCoordinator
     /// <param name="statusMessage">The reported status message.</param>
     /// <returns>True if an in-flight download exists; otherwise false.</returns>
     bool TryGetDownloadProgress(ContentSearchResult searchResult, out double progressPercentage, out string statusMessage);
+
+    /// <summary>
+    /// Gets snapshots of all currently in-flight downloads.
+    /// </summary>
+    /// <returns>A snapshot list of active download tasks.</returns>
+    IReadOnlyList<ContentDownloadTaskInfo> GetActiveDownloads();
+
+    /// <summary>
+    /// Requests cancellation of an in-flight download by its coordinator task key.
+    /// </summary>
+    /// <param name="contentKey">The key returned by the started-download message or active-download snapshot.</param>
+    /// <returns>True when an active task was found and cancellation was requested.</returns>
+    bool CancelDownload(string contentKey);
+
+    /// <summary>
+    /// Registers an external download task (for example a direct Live download) so the task
+    /// center can request its cancellation through the same path.
+    /// </summary>
+    /// <param name="contentKey">A unique task key.</param>
+    /// <param name="cancel">Callback that cancels the external task.</param>
+    /// <returns>True when the task key was registered.</returns>
+    bool TryRegisterExternalDownload(string contentKey, Action cancel);
+
+    /// <summary>
+    /// Removes a previously registered external download task.
+    /// </summary>
+    /// <param name="contentKey">The task key supplied to <see cref="TryRegisterExternalDownload"/>.</param>
+    void UnregisterExternalDownload(string contentKey);
 }

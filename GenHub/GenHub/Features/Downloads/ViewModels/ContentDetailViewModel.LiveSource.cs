@@ -17,6 +17,7 @@ using Microsoft.Extensions.Logging;
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace GenHub.Features.Downloads.ViewModels;
@@ -260,6 +261,9 @@ public partial class ContentDetailViewModel
 
         var title = GetLocalizedString("Downloads.ContentDetail.DownloadLiveSourceFailedTitle", "Could not download Live source");
         string? targetDirectory = null;
+        string? taskKey = null;
+        CancellationTokenSource? taskCts = null;
+        var taskStarted = false;
         var liveRegistrationCompleted = false;
         try
         {
@@ -293,11 +297,35 @@ public partial class ContentDetailViewModel
                 return;
             }
 
+            taskKey = $"live::{manifest.Id.Value}";
+            taskCts = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
+            taskStarted = downloadCoordinator.TryRegisterExternalDownload(taskKey, taskCts.Cancel);
+            if (taskStarted)
+            {
+                WeakReferenceMessenger.Default.Send(new ContentDownloadStartedMessage(
+                    taskKey,
+                    manifest.Id.Value,
+                    PublisherTypeConstants.GenLauncher,
+                    manifest.Name));
+            }
+
             IsDownloading = true;
             DownloadProgress = 0;
             DownloadStatusMessage = ContentConstants.StartingDownloadStatusMessage;
             var progress = new Progress<ContentAcquisitionProgress>(item =>
             {
+                var statusForTask = item.FormatProgressStatus();
+                if (taskStarted && taskKey != null)
+                {
+                    WeakReferenceMessenger.Default.Send(new ContentDownloadProgressMessage(
+                        taskKey,
+                        manifest.Id.Value,
+                        PublisherTypeConstants.GenLauncher,
+                        manifest.Name,
+                        Math.Clamp(item.ProgressPercentage, 0, 100),
+                        statusForTask));
+                }
+
                 Dispatcher.UIThread.Post(() =>
                 {
                     if (_disposed || !IsDownloading)
@@ -311,7 +339,7 @@ public partial class ContentDetailViewModel
                         DownloadProgress = percent;
                     }
 
-                    var status = item.FormatProgressStatus();
+                    var status = statusForTask;
                     if (!string.Equals(status, DownloadStatusMessage, StringComparison.Ordinal))
                     {
                         DownloadStatusMessage = status;
@@ -323,7 +351,7 @@ public partial class ContentDetailViewModel
                 manifest,
                 targetDirectory,
                 progress,
-                _cts.Token);
+                taskCts.Token);
             if (!prepared.Success)
             {
                 var error = prepared.FirstError ?? GetLocalizedString(
@@ -343,7 +371,7 @@ public partial class ContentDetailViewModel
                     SourceMode = ContentSourceMode.Live,
                     NormalizeInactiveArchives = false,
                 },
-                _cts.Token);
+                taskCts.Token);
             if (!live.Success)
             {
                 var error = live.FirstError ?? GetLocalizedString(
@@ -374,6 +402,19 @@ public partial class ContentDetailViewModel
         }
         finally
         {
+            if (taskStarted && taskKey != null)
+            {
+                WeakReferenceMessenger.Default.Send(new ContentDownloadCompletedMessage(
+                    taskKey,
+                    null,
+                    PublisherTypeConstants.GenLauncher,
+                    null,
+                    liveRegistrationCompleted));
+                downloadCoordinator.UnregisterExternalDownload(taskKey);
+            }
+
+            taskCts?.Dispose();
+
             if (!liveRegistrationCompleted &&
                 !string.IsNullOrWhiteSpace(targetDirectory) &&
                 Directory.Exists(targetDirectory))
