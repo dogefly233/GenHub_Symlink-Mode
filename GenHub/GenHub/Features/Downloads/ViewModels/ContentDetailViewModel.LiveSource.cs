@@ -50,7 +50,7 @@ public partial class ContentDetailViewModel
         localContentService != null &&
         !IsDownloading &&
         !IsDownloaded &&
-        !HasSelectedDownloadableItem &&
+        (SelectedDownloadableItem == null || SelectedDownloadableItem.File != null) &&
         string.Equals(searchResult.ProviderName, PublisherTypeConstants.GenLauncher, StringComparison.OrdinalIgnoreCase) &&
         IsLiveExportType(SelectedDownloadableItem?.ContentType ?? SelectedContentType);
 
@@ -192,7 +192,10 @@ public partial class ContentDetailViewModel
         var title = GetLocalizedString("Downloads.ContentDetail.DownloadLiveSourceFailedTitle", "Could not download Live source");
         try
         {
-            var manifestResult = await genLauncherProvider!.GetValidatedContentAsync(searchResult.Id, _cts.Token);
+            var targetContent = SelectedDownloadableItem?.File is { } selectedFile
+                ? CreateFileSearchResult(selectedFile)
+                : searchResult;
+            var manifestResult = await genLauncherProvider!.ResolveLiveContentAsync(targetContent, _cts.Token);
             if (!manifestResult.Success || manifestResult.Data == null)
             {
                 var error = manifestResult.FirstError ?? GetLocalizedString(

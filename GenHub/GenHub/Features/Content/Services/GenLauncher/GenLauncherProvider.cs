@@ -116,6 +116,19 @@ public class GenLauncherProvider(
             cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Resolves and validates a selected GenLauncher discovery row for a direct Live download.
+    /// </summary>
+    /// <param name="item">The selected GenLauncher search result or file row.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The validated manifest, ready to download directly to a loose folder.</returns>
+    public async Task<OperationResult<ContentManifest>> ResolveLiveContentAsync(
+        ContentSearchResult item,
+        CancellationToken cancellationToken)
+    {
+        return await ResolveAndValidateAsync(item, cancellationToken).ConfigureAwait(false);
+    }
+
     /// <inheritdoc/>
     protected override IContentDiscoverer Discoverer => _discoverer;
 
