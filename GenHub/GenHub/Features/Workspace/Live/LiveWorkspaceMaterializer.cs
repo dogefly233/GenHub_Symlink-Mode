@@ -41,6 +41,7 @@ public sealed class LiveWorkspaceMaterializer(
     /// <param name="replaceSnapshotTargets">When true, live entries replace whatever the
     /// snapshot strategy materialized at the same path. False during watcher rescans, where
     /// a newer workspace copy may be a game write that must be preserved.</param>
+    /// <param name="dirtyPaths">Optional absolute changed paths for a watcher-driven incremental rescan.</param>
     /// <returns>The updated workspace information, or a failure when linking is impossible.</returns>
     public async Task<OperationResult<WorkspaceInfo>> ApplyAsync(
         WorkspaceInfo workspaceInfo,
@@ -48,7 +49,8 @@ public sealed class LiveWorkspaceMaterializer(
         WorkspaceConfiguration snapshotConfiguration,
         IProgress<WorkspacePreparationProgress>? progress,
         CancellationToken cancellationToken,
-        bool replaceSnapshotTargets = true)
+        bool replaceSnapshotTargets = true,
+        IReadOnlyCollection<string>? dirtyPaths = null)
     {
         ArgumentNullException.ThrowIfNull(workspaceInfo);
         ArgumentNullException.ThrowIfNull(configuration);
@@ -73,9 +75,17 @@ public sealed class LiveWorkspaceMaterializer(
 
         var snapshotPaths = BuildReservationPaths(snapshotConfiguration);
         var snapshotSizes = BuildSnapshotSizes(snapshotConfiguration);
+        var previousState = stateStore.Load(workspaceInfo.Id);
+        if (!replaceSnapshotTargets && previousState.Entries.Count > 0 && previousState.Version < 1)
+        {
+            return OperationResult<WorkspaceInfo>.CreateFailure(
+                "The live workspace uses the legacy contribution accounting; a full rebuild is required.");
+        }
+
         var liveRoots = new List<LiveRootBinding>();
         var plan = new Dictionary<string, LivePlanEntry>(StringComparer.OrdinalIgnoreCase);
         var overriddenSnapshotPaths = 0;
+        var dirtyRelativePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var manifest in liveManifests)
         {
@@ -93,6 +103,11 @@ public sealed class LiveWorkspaceMaterializer(
             var manifestIndex = configuration.Manifests.IndexOf(manifest);
             var priority = ContentTypePriority.GetPriority(manifest.ContentType);
             liveRoots.Add(new LiveRootBinding(manifest.Id.Value, Path.GetFullPath(root!), priority, manifestIndex));
+
+            if (dirtyPaths != null)
+            {
+                continue;
+            }
 
             foreach (var file in LiveSourceScanner.Enumerate(root!, cancellationToken))
             {
@@ -126,17 +141,88 @@ public sealed class LiveWorkspaceMaterializer(
             }
         }
 
+        if (dirtyPaths != null)
+        {
+            foreach (var previous in previousState.Entries)
+            {
+                var previousRelative = Normalize(previous.RelativePath);
+                plan[previousRelative] = new LivePlanEntry(
+                    previousRelative,
+                    previous.SourcePath,
+                    0,
+                    -1,
+                    previous.IsCopy);
+            }
+
+            foreach (var dirtyPath in dirtyPaths)
+            {
+                foreach (var liveRoot in liveRoots)
+                {
+                    var relativePath = TryGetRelativePath(liveRoot.Root, dirtyPath);
+                    if (relativePath == null)
+                    {
+                        continue;
+                    }
+
+                    dirtyRelativePaths.Add(relativePath);
+                    plan.Remove(relativePath);
+
+                    // A deleted directory can have a dotted name, so it may arrive here as a
+                    // regular dirty path rather than a directory event. Remove its recorded
+                    // children too instead of leaving stale ownership entries behind.
+                    var childPrefix = relativePath + "/";
+                    foreach (var previous in previousState.Entries)
+                    {
+                        var previousRelative = Normalize(previous.RelativePath);
+                        if (previousRelative.StartsWith(childPrefix, StringComparison.OrdinalIgnoreCase))
+                        {
+                            dirtyRelativePaths.Add(previousRelative);
+                            plan.Remove(previousRelative);
+                        }
+                    }
+                }
+            }
+
+            foreach (var liveRoot in liveRoots)
+            {
+                foreach (var dirtyPath in dirtyPaths)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (!LiveSourceScanner.TryCreateFile(liveRoot.Root, dirtyPath, out var file))
+                    {
+                        continue;
+                    }
+
+                    var relativePath = Normalize(file.RelativePath);
+                    if (snapshotPaths.Contains(relativePath))
+                    {
+                        overriddenSnapshotPaths++;
+                        logger.LogDebug(
+                            "[Live] {RelativePath} from {Manifest} overrides the snapshot path",
+                            relativePath,
+                            liveRoot.ManifestId);
+                    }
+
+                    var candidate = new LivePlanEntry(
+                        relativePath,
+                        file.FullPath,
+                        liveRoot.Priority,
+                        liveRoot.Index,
+                        LiveContentConstants.IsProtected(relativePath));
+                    if (!plan.TryGetValue(relativePath, out var current) ||
+                        candidate.Beats(current))
+                    {
+                        plan[relativePath] = candidate;
+                    }
+                }
+            }
+        }
+
         logger.LogInformation(
             "[Live] {OverrideCount} live file(s) override snapshot paths",
             overriddenSnapshotPaths);
 
         var entries = plan.Values.ToList();
-        var previousState = stateStore.Load(workspaceInfo.Id);
-        if (!replaceSnapshotTargets && previousState.Entries.Count > 0 && previousState.Version < 1)
-        {
-            return OperationResult<WorkspaceInfo>.CreateFailure(
-                "The live workspace uses the legacy contribution accounting; a full rebuild is required.");
-        }
 
         var previousCopySources = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var entry in previousState.Entries.Where(entry => entry.IsCopy))
@@ -178,7 +264,12 @@ public sealed class LiveWorkspaceMaterializer(
             entries,
             previousCopySources,
             replaceSnapshotTargets);
-        await LinkEntriesAsync(workspaceInfo.WorkspacePath, entries, progress, cancellationToken).ConfigureAwait(false);
+        await LinkEntriesAsync(
+            workspaceInfo.WorkspacePath,
+            entries,
+            progress,
+            cancellationToken,
+            dirtyPaths == null ? null : dirtyRelativePaths).ConfigureAwait(false);
 
         RemoveStaleStateEntries(workspaceInfo.WorkspacePath, previousState, plan);
 
@@ -190,10 +281,26 @@ public sealed class LiveWorkspaceMaterializer(
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        RemoveStaleLinks(
-            workspaceInfo.WorkspacePath,
-            plan.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase),
-            cleanupRoots);
+        var previousEntryPaths = previousState.Entries
+            .Select(entry => Normalize(entry.RelativePath))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var hasStaleStateEntries = previousEntryPaths.Any(path => !plan.ContainsKey(path));
+        var previousRoots = workspaceInfo.LiveSources
+            .Select(source => Path.GetFullPath(source.SourceRoot))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var currentRoots = liveRoots
+            .Select(root => Path.GetFullPath(root.Root))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var needsStaleLinkScan = replaceSnapshotTargets ||
+                                 hasStaleStateEntries ||
+                                 !previousRoots.SetEquals(currentRoots);
+        if (needsStaleLinkScan)
+        {
+            RemoveStaleLinks(
+                workspaceInfo.WorkspacePath,
+                plan.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase),
+                cleanupRoots);
+        }
 
         var liveBytes = entries.Sum(entry => entry.IsCopy
             ? SafeLength(entry.SourcePath)
@@ -248,6 +355,40 @@ public sealed class LiveWorkspaceMaterializer(
             replaceSnapshotTargets: false)
             .ConfigureAwait(false);
         return result;
+    }
+
+    /// <summary>
+    /// Reconciles only the live paths reported by the watcher. A changed path is revalidated
+    /// against every live root so additions, deletions, renames and priority conflicts still
+    /// follow the same rules as a full scan.
+    /// </summary>
+    /// <param name="workspaceInfo">The workspace to update.</param>
+    /// <param name="configuration">The full profile configuration.</param>
+    /// <param name="snapshotConfiguration">The configuration restricted to snapshot manifests.</param>
+    /// <param name="changedPaths">Absolute file paths reported by the watcher.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Success, or a failure describing the first problem.</returns>
+    public async Task<OperationResult<WorkspaceInfo>> ResyncPathsAsync(
+        WorkspaceInfo workspaceInfo,
+        WorkspaceConfiguration configuration,
+        WorkspaceConfiguration snapshotConfiguration,
+        IReadOnlyCollection<string> changedPaths,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(changedPaths);
+        if (changedPaths.Count == 0)
+        {
+            return OperationResult<WorkspaceInfo>.CreateSuccess(workspaceInfo);
+        }
+
+        return await ApplyAsync(
+            workspaceInfo,
+            configuration,
+            snapshotConfiguration,
+            null,
+            cancellationToken,
+            replaceSnapshotTargets: false,
+            dirtyPaths: changedPaths).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -498,6 +639,28 @@ public sealed class LiveWorkspaceMaterializer(
     private static string Normalize(string relativePath) =>
         relativePath.Replace('\\', '/').TrimStart('/');
 
+    private static string? TryGetRelativePath(string root, string absolutePath)
+    {
+        try
+        {
+            var fullRoot = Path.GetFullPath(root);
+            var relativePath = Path.GetRelativePath(fullRoot, Path.GetFullPath(absolutePath));
+            if (relativePath == "." ||
+                relativePath == ".." ||
+                relativePath.StartsWith(".." + Path.DirectorySeparatorChar, PathHelper.PathComparison) ||
+                Path.IsPathRooted(relativePath))
+            {
+                return null;
+            }
+
+            return Normalize(relativePath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException)
+        {
+            return null;
+        }
+    }
+
     private static HashSet<string>? CollectCurrentLivePaths(
         WorkspaceConfiguration configuration,
         CancellationToken cancellationToken)
@@ -662,9 +825,13 @@ public sealed class LiveWorkspaceMaterializer(
         string workspacePath,
         IReadOnlyList<LivePlanEntry> entries,
         IProgress<WorkspacePreparationProgress>? progress,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlySet<string>? onlyRelativePaths = null)
     {
-        if (entries.Count == 0)
+        var entriesToLink = onlyRelativePaths == null
+            ? entries
+            : entries.Where(entry => onlyRelativePaths.Contains(entry.RelativePath)).ToList();
+        if (entriesToLink.Count == 0)
         {
             return;
         }
@@ -678,7 +845,7 @@ public sealed class LiveWorkspaceMaterializer(
         };
 
         await Parallel.ForEachAsync(
-            entries,
+            entriesToLink,
             parallelOptions,
             (entry, _) =>
             {
@@ -694,7 +861,7 @@ public sealed class LiveWorkspaceMaterializer(
                 progress?.Report(new WorkspacePreparationProgress
                 {
                     FilesProcessed = current,
-                    TotalFiles = entries.Count,
+                    TotalFiles = entriesToLink.Count,
                     CurrentOperation = "Linking live content",
                     CurrentFile = entry.RelativePath,
                 });

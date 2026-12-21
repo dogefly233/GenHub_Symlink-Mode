@@ -949,6 +949,7 @@ public class WorkspaceManager(
             var cleared = await liveMaterializer.ClearAsync(workspace, cancellationToken).ConfigureAwait(false);
             if (!cleared.Success || cleared.Data == null)
             {
+                RestoreLiveWatcher(workspace, configuration);
                 return OperationResult<WorkspaceInfo>.CreateFailure(
                     cleared.FirstError ?? "Live content could not be cleared.");
             }
@@ -1012,6 +1013,7 @@ public class WorkspaceManager(
 
         if (!overlayResult.Success || overlayResult.Data == null)
         {
+            RestoreLiveWatcher(workspace, configuration);
             return OperationResult<WorkspaceInfo>.CreateFailure(
                 overlayResult.FirstError ?? "Live content could not be reconciled.");
         }
@@ -1041,6 +1043,22 @@ public class WorkspaceManager(
             configuration.Id);
 
         return await ValidateAndFinalizeWorkspaceAsync(workspace, configuration, cancellationToken);
+    }
+
+    private void RestoreLiveWatcher(WorkspaceInfo workspace, WorkspaceConfiguration configuration)
+    {
+        if (liveSyncService == null || !workspace.IsLive)
+        {
+            return;
+        }
+
+        var result = liveSyncService.Attach(workspace, configuration);
+        if (!result.Success)
+        {
+            logger.LogWarning(
+                "[Workspace] Live content watcher could not be restored after a failed incremental update: {Error}",
+                result.FirstError);
+        }
     }
 
     private bool EnsureLiveWorkspaceCompatibility(

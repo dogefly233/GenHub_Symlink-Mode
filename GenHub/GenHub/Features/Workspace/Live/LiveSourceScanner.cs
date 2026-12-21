@@ -2,6 +2,7 @@ using GenHub.Core.Models.Enums;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 
 namespace GenHub.Features.Workspace.Live;
@@ -80,6 +81,75 @@ internal static class LiveSourceScanner
         }
 
         return ContentInstallTarget.Workspace;
+    }
+
+    /// <summary>
+    /// Validates one watcher-reported path as a workspace file from the live root.
+    /// </summary>
+    /// <param name="root">The absolute live content root.</param>
+    /// <param name="absolutePath">A changed file path reported by the watcher.</param>
+    /// <param name="file">The validated file descriptor.</param>
+    /// <returns><c>true</c> when the path is a live workspace file; otherwise, <c>false</c>.</returns>
+    public static bool TryCreateFile(string root, string absolutePath, out LiveSourceFile file)
+    {
+        file = default!;
+        try
+        {
+            var fullRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
+            var fullPath = Path.GetFullPath(absolutePath);
+            var relative = Path.GetRelativePath(fullRoot, fullPath);
+            if (relative == "." ||
+                relative == ".." ||
+                relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) ||
+                Path.IsPathRooted(relative))
+            {
+                return false;
+            }
+
+            var segments = relative.Split(
+                [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar],
+                StringSplitOptions.RemoveEmptyEntries);
+            if (segments.Length == 0 ||
+                segments.Take(segments.Length - 1).Any(_ignoredDirectoryNames.Contains) ||
+                _ignoredFileExtensions.Contains(Path.GetExtension(fullPath)))
+            {
+                return false;
+            }
+
+            // The full scan skips reparse-point directories. Do the same for a dirty path so
+            // an incremental update cannot follow an intermediate junction outside the root.
+            var currentDirectory = new DirectoryInfo(Path.GetDirectoryName(fullPath)!);
+            while (currentDirectory != null &&
+                   !string.Equals(currentDirectory.FullName, fullRoot, StringComparison.OrdinalIgnoreCase))
+            {
+                if (!currentDirectory.Exists ||
+                    (currentDirectory.Attributes & FileAttributes.ReparsePoint) != 0)
+                {
+                    return false;
+                }
+
+                currentDirectory = currentDirectory.Parent;
+            }
+
+            var info = new FileInfo(fullPath);
+            if (!info.Exists || (info.Attributes & FileAttributes.ReparsePoint) != 0)
+            {
+                return false;
+            }
+
+            var normalizedRelative = relative.Replace('\\', '/');
+            if (ResolveInstallTarget(normalizedRelative) != ContentInstallTarget.Workspace)
+            {
+                return false;
+            }
+
+            file = new LiveSourceFile(normalizedRelative, info.FullName, info.Length);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException)
+        {
+            return false;
+        }
     }
 
     private static void EnumerateDirectories(DirectoryInfo parent, Stack<DirectoryInfo> pending)

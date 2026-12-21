@@ -163,6 +163,46 @@ public sealed class LiveWorkspaceMaterializerTests : IDisposable
     }
 
     /// <summary>
+    /// A watcher-driven rescan must reconcile changed, added and deleted paths without
+    /// requiring a full scan of the source tree.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Fact]
+    public async Task ResyncPathsAsync_ReconcilesChangedAddDeleteAsync()
+    {
+        var sourceA = Path.Combine(_sourceA, "Data", "A.ini");
+        var sourceB = Path.Combine(_sourceA, "Data", "B.ini");
+        var sourceC = Path.Combine(_sourceA, "Data", "C.ini");
+        await File.WriteAllTextAsync(sourceA, "A1");
+        await File.WriteAllTextAsync(sourceB, "B1");
+
+        var live = CreateManifest("1.0.local.mod.live-a", ContentSourceMode.Live, "Data/A.ini", _sourceA);
+        var config = CreateConfiguration(live);
+        var snapshotConfig = CreateConfiguration();
+        var info = CreateWorkspace();
+
+        var initial = await _materializer.ApplyAsync(info, config, snapshotConfig, null, CancellationToken.None);
+        Assert.True(initial.Success, initial.FirstError);
+
+        await File.WriteAllTextAsync(sourceA, "A2");
+        File.SetLastWriteTimeUtc(sourceA, DateTime.UtcNow.AddSeconds(1));
+        File.Delete(sourceB);
+        await File.WriteAllTextAsync(sourceC, "C1");
+
+        var refreshed = await _materializer.ResyncPathsAsync(
+            info,
+            config,
+            snapshotConfig,
+            [sourceA, sourceB, sourceC],
+            CancellationToken.None);
+
+        Assert.True(refreshed.Success, refreshed.FirstError);
+        Assert.Equal("A2", await File.ReadAllTextAsync(Path.Combine(_workspace, "Data", "A.ini")));
+        Assert.False(File.Exists(Path.Combine(_workspace, "Data", "B.ini")));
+        Assert.Equal("C1", await File.ReadAllTextAsync(Path.Combine(_workspace, "Data", "C.ini")));
+    }
+
+    /// <summary>
     /// Clearing the last live package deletes only live entries and preserves snapshot files.
     /// </summary>
     /// <returns>A task that represents the asynchronous test.</returns>

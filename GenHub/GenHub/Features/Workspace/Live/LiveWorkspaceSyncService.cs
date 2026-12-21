@@ -79,7 +79,7 @@ public sealed class LiveWorkspaceSyncService(
         {
             foreach (var root in roots.Distinct(StringComparer.OrdinalIgnoreCase))
             {
-                var watcher = CreateWatcher(root, session.SignalWriter);
+                var watcher = CreateWatcher(root, session);
                 session.Watchers.Add(watcher);
             }
 
@@ -244,16 +244,30 @@ public sealed class LiveWorkspaceSyncService(
                     // Drain coalesced events; one rescan covers them all.
                 }
 
+                var fullRescan = session.TakeFullRescan();
+                var dirtyPaths = session.DrainDirtyPaths();
+                if (!fullRescan && dirtyPaths.Count == 0)
+                {
+                    continue;
+                }
+
                 try
                 {
                     await session.ApplyLock.WaitAsync(cancellationToken).ConfigureAwait(false);
                     try
                     {
-                        var result = await materializer.ResyncAsync(
-                            session.Workspace,
-                            session.Configuration,
-                            session.SnapshotConfiguration,
-                            cancellationToken).ConfigureAwait(false);
+                        var result = fullRescan
+                            ? await materializer.ResyncAsync(
+                                session.Workspace,
+                                session.Configuration,
+                                session.SnapshotConfiguration,
+                                cancellationToken).ConfigureAwait(false)
+                            : await materializer.ResyncPathsAsync(
+                                session.Workspace,
+                                session.Configuration,
+                                session.SnapshotConfiguration,
+                                dirtyPaths,
+                                cancellationToken).ConfigureAwait(false);
 
                         if (!result.Success)
                         {
@@ -301,7 +315,7 @@ public sealed class LiveWorkspaceSyncService(
             : message;
     }
 
-    private FileSystemWatcher CreateWatcher(string root, ChannelWriter<byte> signal)
+    private FileSystemWatcher CreateWatcher(string root, LiveSession session)
     {
         var watcher = new FileSystemWatcher(root)
         {
@@ -314,17 +328,46 @@ public sealed class LiveWorkspaceSyncService(
             EnableRaisingEvents = false,
         };
 
-        watcher.Created += (_, _) => signal.TryWrite(0);
-        watcher.Changed += (_, _) => signal.TryWrite(0);
-        watcher.Deleted += (_, _) => signal.TryWrite(0);
-        watcher.Renamed += (_, _) => signal.TryWrite(0);
+        watcher.Created += (_, args) => OnWatcherEvent(session, args.FullPath, removed: false);
+        watcher.Changed += (_, args) => OnWatcherEvent(session, args.FullPath, removed: false);
+        watcher.Deleted += (_, args) => OnWatcherEvent(session, args.FullPath, removed: true);
+        watcher.Renamed += (_, args) =>
+        {
+            OnWatcherEvent(session, args.OldFullPath, removed: true);
+            OnWatcherEvent(session, args.FullPath, removed: false);
+        };
         watcher.Error += (_, args) =>
         {
             logger.LogWarning(args.GetException(), "[Live] Watcher error for {Root}; forcing a rescan", root);
-            signal.TryWrite(0);
+            session.RequestFullRescan();
         };
 
         return watcher;
+    }
+
+    private void OnWatcherEvent(LiveSession session, string path, bool removed)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            session.RequestFullRescan();
+            return;
+        }
+
+        if (Directory.Exists(path))
+        {
+            session.RequestFullRescan();
+            return;
+        }
+
+        if (removed && string.IsNullOrEmpty(Path.GetExtension(path)))
+        {
+            // A deleted directory cannot be distinguished from an extensionless deleted file;
+            // use the safe full scan so no stale child entries survive.
+            session.RequestFullRescan();
+            return;
+        }
+
+        session.MarkDirty(path);
     }
 
     private sealed class LiveSession(
@@ -358,6 +401,43 @@ public sealed class LiveWorkspaceSyncService(
         public List<FileSystemWatcher> Watchers { get; } = [];
 
         public Task? Worker { get; set; }
+
+        private readonly ConcurrentDictionary<string, byte> _dirtyPaths = new(StringComparer.OrdinalIgnoreCase);
+
+        private int _fullRescanRequested;
+
+        public void MarkDirty(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                return;
+            }
+
+            _dirtyPaths[path] = 0;
+            SignalWriter.TryWrite(0);
+        }
+
+        public void RequestFullRescan()
+        {
+            Interlocked.Exchange(ref _fullRescanRequested, 1);
+            SignalWriter.TryWrite(0);
+        }
+
+        public bool TakeFullRescan() => Interlocked.Exchange(ref _fullRescanRequested, 0) == 1;
+
+        public List<string> DrainDirtyPaths()
+        {
+            var paths = new List<string>();
+            foreach (var path in _dirtyPaths.Keys)
+            {
+                if (_dirtyPaths.TryRemove(path, out _))
+                {
+                    paths.Add(path);
+                }
+            }
+
+            return paths;
+        }
 
         public void Dispose()
         {
