@@ -1088,6 +1088,9 @@ public partial class ContentDetailViewModel(
         WeakReferenceMessenger.Default.Register<ContentLibraryClearedMessage>(
             this,
             static (recipient, _) => ((ContentDetailViewModel)recipient).ResetDownloadState());
+        WeakReferenceMessenger.Default.Register<LiveDownloadModeChangedMessage>(
+            this,
+            static (recipient, message) => ((ContentDetailViewModel)recipient).IsLiveDownloadSelected = message.isEnabled);
 
         // Check if download is already in-flight via download coordinator
         HasActiveDownloads = downloadCoordinator.HasActiveDownloads;
@@ -1669,6 +1672,7 @@ public partial class ContentDetailViewModel(
                 WeakReferenceMessenger.Default.Unregister<ContentDownloadStartedMessage>(this);
                 WeakReferenceMessenger.Default.Unregister<ContentDownloadProgressMessage>(this);
                 WeakReferenceMessenger.Default.Unregister<ContentDownloadCompletedMessage>(this);
+                WeakReferenceMessenger.Default.Unregister<LiveDownloadModeChangedMessage>(this);
                 _unsubscribeAxisHandlers?.Invoke();
                 _unsubscribeAxisHandlers = null;
                 foreach (var component in BundleComponents)

@@ -5,8 +5,10 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using GenHub.Core.Constants;
 using GenHub.Core.Extensions;
+using GenHub.Core.Messages;
 using GenHub.Core.Models.Content;
 using GenHub.Core.Models.Enums;
 using GenHub.Core.Models.Manifest;
@@ -36,7 +38,7 @@ public partial class ContentDetailViewModel
     /// Gets or sets a value indicating whether the primary download action should create a Live source.
     /// </summary>
     [ObservableProperty]
-    private bool _isLiveDownloadSelected;
+    private bool _isLiveDownloadSelected = userSettingsService?.Get().DownloadGenLauncherAsLive ?? false;
 
     /// <summary>
     /// Gets a value indicating whether the selected downloaded content can be exported as a Live source.
@@ -98,6 +100,33 @@ public partial class ContentDetailViewModel
         catch (IOException)
         {
             return true;
+        }
+    }
+
+    partial void OnIsLiveDownloadSelectedChanged(bool value)
+    {
+        WeakReferenceMessenger.Default.Send(new LiveDownloadModeChangedMessage(value));
+        _ = SaveLiveDownloadModeAsync(value);
+    }
+
+    private async Task SaveLiveDownloadModeAsync(bool enabled)
+    {
+        if (userSettingsService == null)
+        {
+            return;
+        }
+
+        try
+        {
+            await userSettingsService.TryUpdateAndSaveAsync(settings =>
+            {
+                settings.DownloadGenLauncherAsLive = enabled;
+                return true;
+            });
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not save the GenLauncher Live download mode");
         }
     }
 
@@ -324,7 +353,6 @@ public partial class ContentDetailViewModel
 
             DownloadProgress = 100;
             DownloadStatusMessage = ContentConstants.DownloadCompleteStatusMessage;
-            IsLiveDownloadSelected = false;
             notificationService.ShowSuccess(
                 GetLocalizedString("Downloads.ContentDetail.ExportLiveSourceSuccessTitle", "Live source created"),
                 FormatLocalizedString(

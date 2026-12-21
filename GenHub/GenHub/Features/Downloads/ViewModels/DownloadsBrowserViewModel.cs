@@ -81,7 +81,8 @@ public sealed partial class DownloadsBrowserViewModel(
     IPublisherSubscriptionStore subscriptionStore,
     IContentDownloadCoordinator? downloadCoordinator = null,
     IPublisherReconcilerRegistry? reconcilerRegistry = null,
-    ILocalizationService? localizationService = null) : ObservableObject, IDisposable
+    ILocalizationService? localizationService = null,
+    IUserSettingsService? userSettingsService = null) : ObservableObject, IDisposable
 {
     private const string DefaultPublisherName = "Content";
 
@@ -168,6 +169,9 @@ public sealed partial class DownloadsBrowserViewModel(
     private readonly ILocalizationService? _localizationService =
         serviceProvider.GetService<ILocalizationService>();
 
+    private readonly IUserSettingsService? _userSettingsService =
+        userSettingsService ?? serviceProvider.GetService<IUserSettingsService>();
+
     // GenericCatalogDiscoverer instances mapped by publisher ID for subscriber feeds.
     private readonly Dictionary<string, GenericCatalogDiscoverer> _subscribedDiscoverers =
         new(StringComparer.OrdinalIgnoreCase);
@@ -248,6 +252,10 @@ public sealed partial class DownloadsBrowserViewModel(
     private bool _isLoadingCatalogs;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LiveModeStatusText))]
+    private bool _isLiveModeEnabled = userSettingsService?.Get().DownloadGenLauncherAsLive ?? false;
+
+    [ObservableProperty]
     private int _currentPage = 1;
 
     [ObservableProperty]
@@ -279,9 +287,50 @@ public sealed partial class DownloadsBrowserViewModel(
                 OnPropertyChanged(nameof(IsSubscribedPublisher));
                 OnPropertyChanged(nameof(CanShowCatalogSwitcher));
                 OnPropertyChanged(nameof(CanReloadCatalog));
+                OnPropertyChanged(nameof(IsGenLauncherSelected));
                 ReloadCatalogCommand.NotifyCanExecuteChanged();
                 HandleSelectedPublisherChanged(value);
             }
+        }
+    }
+
+    /// <summary>
+    /// Gets a value indicating whether the selected publisher is GenLauncher.
+    /// </summary>
+    public bool IsGenLauncherSelected =>
+        string.Equals(SelectedPublisher?.PublisherId, PublisherTypeConstants.GenLauncher, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Gets the localized status line shown beside the GenLauncher Live mode checkbox.
+    /// </summary>
+    public string LiveModeStatusText => IsLiveModeEnabled
+        ? _localizationService?.GetString("Downloads.GenLauncher.LiveModeOnHint") ?? "Live mode is ON: eligible GenLauncher downloads go directly to the configured Live source directory."
+        : _localizationService?.GetString("Downloads.GenLauncher.LiveModeOffHint") ?? "Live mode is OFF: GenLauncher downloads use the normal CAS snapshot flow.";
+
+    partial void OnIsLiveModeEnabledChanged(bool value)
+    {
+        WeakReferenceMessenger.Default.Send(new LiveDownloadModeChangedMessage(value));
+        _ = SaveLiveDownloadModeAsync(value);
+    }
+
+    private async Task SaveLiveDownloadModeAsync(bool enabled)
+    {
+        if (_userSettingsService == null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _userSettingsService.TryUpdateAndSaveAsync(settings =>
+            {
+                settings.DownloadGenLauncherAsLive = enabled;
+                return true;
+            });
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not save the GenLauncher Live download mode");
         }
     }
 
@@ -384,6 +433,9 @@ public sealed partial class DownloadsBrowserViewModel(
             WeakReferenceMessenger.Default.Register<ContentLibraryClearedMessage>(
                 this,
                 static (recipient, _) => ((DownloadsBrowserViewModel)recipient).OnContentLibraryCleared());
+            WeakReferenceMessenger.Default.Register<LiveDownloadModeChangedMessage>(
+                this,
+                static (recipient, message) => ((DownloadsBrowserViewModel)recipient).IsLiveModeEnabled = message.isEnabled);
             WeakReferenceMessenger.Default.Register<DownloadsBrowserViewModel, PublisherSubscriptionsChangedMessage>(
                 this,
                 static (recipient, _) => recipient.OnPublisherSubscriptionsChanged());
@@ -478,6 +530,7 @@ public sealed partial class DownloadsBrowserViewModel(
             if (_builtInPublishersInitialized)
             {
                 WeakReferenceMessenger.Default.Unregister<ContentLibraryClearedMessage>(this);
+                WeakReferenceMessenger.Default.Unregister<LiveDownloadModeChangedMessage>(this);
                 WeakReferenceMessenger.Default.Unregister<PublisherSubscriptionsChangedMessage>(this);
                 WeakReferenceMessenger.Default.Unregister<PublisherSubscriptionRemovedMessage>(this);
                 contentStateService.ContentStateChanged -= OnContentStateChanged;
@@ -2363,6 +2416,7 @@ public sealed partial class DownloadsBrowserViewModel(
             }
 
             OnPropertyChanged(nameof(CatalogLoadingStatusText));
+            OnPropertyChanged(nameof(LiveModeStatusText));
             ApplyLocalFilter();
         }
     }

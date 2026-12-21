@@ -96,6 +96,11 @@ public class UserSettings
     /// </summary>
     public string? LiveSourceDirectory { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether eligible GenLauncher downloads should use Live mode.
+    /// </summary>
+    public bool DownloadGenLauncherAsLive { get; set; }
+
     /// <summary>Gets or sets the user-agent string for downloads.</summary>
     public string? DownloadUserAgent { get; set; } = GenHub.Core.Constants.ApiConstants.DefaultUserAgent;
 
@@ -278,6 +283,7 @@ public class UserSettings
             DownloadTimeoutSeconds = DownloadTimeoutSeconds,
             DownloadStagingDirectory = DownloadStagingDirectory,
             LiveSourceDirectory = LiveSourceDirectory,
+            DownloadGenLauncherAsLive = DownloadGenLauncherAsLive,
             DownloadUserAgent = DownloadUserAgent,
             SettingsFilePath = SettingsFilePath,
             CachePath = CachePath,
