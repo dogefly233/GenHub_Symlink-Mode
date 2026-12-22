@@ -410,6 +410,7 @@ git merge upstream/development
 ## 12. 文档和谢谢
 
 - Live 模式技术设计与边界：[docs/dev/live-symlink-mode.md](docs/dev/live-symlink-mode.md)
+- 更新日志：[CHANGELOG.md](CHANGELOG.md)
 - Fork 与许可证说明：[FORK_NOTICE.md](FORK_NOTICE.md)
 - 上游项目：[community-outpost/GenHub](https://github.com/community-outpost/GenHub)
 
