@@ -20,6 +20,7 @@ using GenHub.Core.Interfaces.Notifications;
 using GenHub.Core.Interfaces.Shortcuts;
 using GenHub.Core.Interfaces.Steam;
 using GenHub.Core.Interfaces.Telemetry;
+using GenHub.Core.Interfaces.Workspace;
 using GenHub.Core.Messages;
 using GenHub.Core.Models.Enums;
 using GenHub.Core.Models.GameClients;
@@ -75,7 +76,8 @@ public partial class GameProfileLauncherViewModel(
     ITelemetryService? telemetryService = null,
     IUserSettingsService? userSettingsService = null,
     IProfileContentService? profileContentService = null,
-    IContentManifestPool? manifestPool = null) : ViewModelBase,
+    IContentManifestPool? manifestPool = null,
+    IWorkspaceManager? workspaceManager = null) : ViewModelBase,
     IRecipient<ProfileCreatedMessage>,
     IRecipient<ProfileUpdatedMessage>,
     IRecipient<ProfileListUpdatedMessage>,
@@ -460,6 +462,7 @@ public partial class GameProfileLauncherViewModel(
                         ShareProfileAction = ShareProfileFromCardAsync,
                     };
                     item.InitializeEnabledContent(manifestPool);
+                    item.SetWorkspaceManager(workspaceManager);
 
                     // Add to collection before the "Add New Profile" button (which is always at the end)
                     // If the last item is AddProfileItemViewModel, insert before it
@@ -2848,6 +2851,7 @@ public partial class GameProfileLauncherViewModel(
                 ShareProfileAction = ShareProfileFromCardAsync,
             };
             item.InitializeEnabledContent(manifestPool);
+            item.SetWorkspaceManager(workspaceManager);
 
             // Add to collection before the "Add New Profile" button (which is always at the end)
             // If the last item is not AddProfileItemViewModel, just Add

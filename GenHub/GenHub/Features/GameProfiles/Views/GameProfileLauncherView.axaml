@@ -168,6 +168,9 @@
                                             Command="{Binding ToggleEnabledContentPanelCommand}"
                                             Content="{localization:Localize GameProfiles.Library.EnabledContentTitle}"
                                             Margin="0,0,8,8" />
+                                    <Button Classes="action-secondary library-action" Command="{Binding OpenWorkspaceFolderCommand}" Margin="0,0,8,8">
+                                        <TextBlock Text="{localization:Localize GameProfiles.Library.OpenWorkspaceFolder}" />
+                                    </Button>
                                     <Button Classes="action-secondary library-action" Command="{Binding OpenGameFolderCommand}" Margin="0,0,8,8">
                                         <TextBlock Text="{localization:Localize GameProfiles.Library.OpenGameFolder}" />
                                     </Button>

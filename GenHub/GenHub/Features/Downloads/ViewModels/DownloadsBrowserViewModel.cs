@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
@@ -38,6 +39,8 @@ using GenHub.Features.Content.ViewModels.Catalog;
 using GenHub.Features.Downloads.Services;
 using GenHub.Features.Downloads.ViewModels.Filters;
 using GenHub.Features.Downloads.Views;
+using GenHub.Features.GameProfiles.ViewModels;
+using GenHub.Features.GameProfiles.Views;
 using GenHub.Features.Info.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -47,6 +50,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -295,6 +299,7 @@ public sealed partial class DownloadsBrowserViewModel(
                 OnPropertyChanged(nameof(CanShowCatalogSwitcher));
                 OnPropertyChanged(nameof(CanReloadCatalog));
                 OnPropertyChanged(nameof(IsGenLauncherSelected));
+                OnPropertyChanged(nameof(IsDownloadedContentSelected));
                 ReloadCatalogCommand.NotifyCanExecuteChanged();
                 HandleSelectedPublisherChanged(value);
             }
@@ -306,6 +311,12 @@ public sealed partial class DownloadsBrowserViewModel(
     /// </summary>
     public bool IsGenLauncherSelected =>
         string.Equals(SelectedPublisher?.PublisherId, PublisherTypeConstants.GenLauncher, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Gets a value indicating whether the selected publisher is the downloaded-content library.
+    /// </summary>
+    public bool IsDownloadedContentSelected =>
+        string.Equals(SelectedPublisher?.PublisherId, PublisherTypeConstants.Downloaded, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Gets the localized status line shown beside the GenLauncher Live mode checkbox.
@@ -2451,6 +2462,55 @@ public sealed partial class DownloadsBrowserViewModel(
         }
 
         return PublisherInfoConstants.DownloadedContent.Name;
+    }
+
+    [RelayCommand]
+    private async Task AddLocalContentAsync()
+    {
+        var owner = Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop
+            ? desktop.MainWindow
+            : null;
+        if (owner == null)
+        {
+            return;
+        }
+
+        var localContentService = serviceProvider.GetService<ILocalContentService>();
+        if (localContentService == null)
+        {
+            notificationService.ShowError(
+                _localizationService?.GetString("GameProfiles.Notification.Error.Title") ?? "Error",
+                _localizationService?.GetString("GameProfiles.Status.ContentServicesUnavailable") ?? "Content services are unavailable.");
+            return;
+        }
+
+        using var vm = new AddLocalContentViewModel(
+            localContentService,
+            serviceProvider.GetService<IContentStorageService>(),
+            serviceProvider.GetService<IGenLauncherNormalizationService>(),
+            serviceProvider.GetService<IDialogService>(),
+            serviceProvider.GetService<IArchivePayloadProcessor>(),
+            serviceProvider.GetService<ILogger<AddLocalContentViewModel>>(),
+            _localizationService);
+        var window = new AddLocalContentWindow { DataContext = vm };
+        var result = await window.ShowDialog<bool>(owner);
+        if (!result || vm.CreatedContentItem == null)
+        {
+            return;
+        }
+
+        var content = vm.CreatedContentItem;
+        notificationService.ShowSuccess(
+            _localizationService?.GetString("GameProfiles.Settings.LocalContent.AddedTitle") ?? "Content Added",
+            string.Format(
+                CultureInfo.CurrentCulture,
+                _localizationService?.GetString("GameProfiles.Settings.LocalContent.AddedMessage") ?? "\"{0}\" has been added successfully.",
+                content.DisplayName));
+
+        CurrentPage = 1;
+        _hasCustomQuery = false;
+        await RefreshContentAsync(reloadCatalogs: false);
+        _ = RefreshDownloadedContentCountAsync();
     }
 
     [RelayCommand]

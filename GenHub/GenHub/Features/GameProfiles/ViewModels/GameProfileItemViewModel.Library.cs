@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using GenHub.Core.Constants;
 using GenHub.Core.Interfaces.GameProfiles;
 using GenHub.Core.Interfaces.Manifest;
+using GenHub.Core.Interfaces.Workspace;
 using GenHub.Core.Models.Enums;
 using GenHub.Core.Models.GameProfile;
 using GenHub.Core.Models.Manifest;
@@ -25,6 +26,7 @@ namespace GenHub.Features.GameProfiles.ViewModels;
 public partial class GameProfileItemViewModel
 {
     private IContentManifestPool? _manifestPool;
+    private IWorkspaceManager? _workspaceManager;
 
     [ObservableProperty]
     private bool _isEnabledContentPanelOpen;
@@ -160,6 +162,16 @@ public partial class GameProfileItemViewModel
     {
         _manifestPool = manifestPool;
         ApplyEnabledContentManifests(null);
+    }
+
+    /// <summary>
+    /// Sets the workspace manager used to resolve the currently prepared workspace folder.
+    /// </summary>
+    /// <param name="workspaceManager">The workspace manager, when available.</param>
+    public void SetWorkspaceManager(IWorkspaceManager? workspaceManager)
+    {
+        _workspaceManager = workspaceManager;
+        OpenWorkspaceFolderCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>
@@ -353,6 +365,32 @@ public partial class GameProfileItemViewModel
 
     [RelayCommand]
     private void ToggleEnabledContentPanel() => IsEnabledContentPanelOpen = !IsEnabledContentPanelOpen;
+
+    [RelayCommand(CanExecute = nameof(CanOpenWorkspaceFolder))]
+    private async Task OpenWorkspaceFolderAsync()
+    {
+        if (string.IsNullOrWhiteSpace(ActiveWorkspaceId) || _workspaceManager == null)
+        {
+            return;
+        }
+
+        var workspacesResult = await _workspaceManager.GetAllWorkspacesAsync();
+        if (!workspacesResult.Success || workspacesResult.Data == null)
+        {
+            return;
+        }
+
+        var workspace = workspacesResult.Data.FirstOrDefault(candidate =>
+            string.Equals(candidate.Id, ActiveWorkspaceId, StringComparison.OrdinalIgnoreCase));
+        if (workspace == null || string.IsNullOrWhiteSpace(workspace.WorkspacePath) || !Directory.Exists(workspace.WorkspacePath))
+        {
+            return;
+        }
+
+        OpenFolder(workspace.WorkspacePath);
+    }
+
+    private bool CanOpenWorkspaceFolder() => IsWorkspacePrepared && _workspaceManager != null;
 
     [RelayCommand]
     private void OpenGameFolder()

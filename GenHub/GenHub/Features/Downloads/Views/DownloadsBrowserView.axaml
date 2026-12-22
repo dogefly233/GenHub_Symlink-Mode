@@ -228,6 +228,20 @@
         <Grid Margin="16,8,16,16">
             <!-- Browser View: dock the toolbar so the card grid cannot scroll underneath it. -->
             <DockPanel IsVisible="{Binding !IsDetailViewVisible}">
+                <!-- Import local files or folders when the downloaded-content library is selected. -->
+                <Button DockPanel.Dock="Top"
+                        Classes="action-secondary"
+                        Command="{Binding AddLocalContentCommand}"
+                        IsVisible="{Binding IsDownloadedContentSelected}"
+                        HorizontalAlignment="Left"
+                        Margin="0,0,0,12"
+                        ToolTip.Tip="{localization:Localize Downloads.Browser.AddLocalContentTooltip}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <PathIcon Data="{DynamicResource AddIcon}" Width="{DynamicResource ActionIconSize}" Height="{DynamicResource ActionIconSize}" />
+                        <TextBlock Text="{localization:Localize Downloads.Browser.AddLocalContent}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
                 <!-- Persistent GenLauncher Live mode toggle, shown on the GenLauncher source page. -->
                 <Border DockPanel.Dock="Top"
                         IsVisible="{Binding IsGenLauncherSelected}"

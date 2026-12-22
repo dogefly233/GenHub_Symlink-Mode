@@ -413,6 +413,7 @@ public partial class GameProfileItemViewModel : ViewModelBase
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsWorkspacePrepared))]
     [NotifyPropertyChangedFor(nameof(WorkspaceStatus))]
+    [NotifyCanExecuteChangedFor(nameof(OpenWorkspaceFolderCommand))]
     private string? _activeWorkspaceId;
 
     /// <summary>
