@@ -2295,6 +2295,26 @@ public sealed partial class DownloadsBrowserViewModel(
         return Task.CompletedTask;
     }
 
+    private async Task OnContentEditedAsync(string newManifestId)
+    {
+        await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(CloseDetail);
+
+        if (string.Equals(SelectedPublisher?.PublisherId, PublisherTypeConstants.Downloaded, StringComparison.OrdinalIgnoreCase))
+        {
+            CurrentPage = 1;
+            _hasCustomQuery = false;
+            await RefreshContentAsync(reloadCatalogs: false);
+            _ = RefreshDownloadedContentCountAsync();
+        }
+        else
+        {
+            InvalidateDownloadedLibraryCache();
+            _ = RefreshDownloadedContentCountAsync();
+        }
+
+        logger.LogInformation("Refreshed downloaded library after editing content {ManifestId}", newManifestId);
+    }
+
     /// <summary>
     /// Refreshes the offline-library sidebar badge from the manifest pool.
     /// </summary>
@@ -4171,6 +4191,9 @@ public sealed partial class DownloadsBrowserViewModel(
                 localContentService: serviceProvider.GetService(typeof(ILocalContentService)) as ILocalContentService,
                 genLauncherProvider: serviceProvider.GetService(typeof(GenHub.Features.Content.Services.GenLauncher.GenLauncherProvider)) as GenHub.Features.Content.Services.GenLauncher.GenLauncherProvider,
                 configurationProvider: serviceProvider.GetService(typeof(IConfigurationProviderService)) as IConfigurationProviderService,
+                genLauncherNormalizationService: serviceProvider.GetService<IGenLauncherNormalizationService>(),
+                archivePayloadProcessor: serviceProvider.GetService<IArchivePayloadProcessor>(),
+                editedAction: OnContentEditedAsync,
                 onDescriptionEnriched: (version, desc) =>
                 {
                     if (GeneralsOnlinePatchNotesHelper.VersionsMatch(item.SearchResult.Version, version))

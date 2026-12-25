@@ -18936,4 +18936,8 @@ ID 遵循“version.publisherId.contentType.contentId”并支持前缀匹配，
 <data name="Settings.GameConfiguration.ShowLiveDeveloperOptions.Description" xml:space="preserve"><value>在添加本地内容、GenLauncher 下载页显示 Live 模式选择入口，并为已下载内容显示“导出为 Live 开发源”。已注册的 Live 内容仍会显示 LIVE 标志并保持可编辑；关闭时只隐藏 Live 模式选择、下载和导出入口，以及已有 Live 内容的“快照导入”选项。</value></data>
 <data name="GameProfiles.Game.NoClient" xml:space="preserve"><value>无客户端</value></data>
 <data name="GameProfiles.Game.NoClientDescription" xml:space="preserve"><value>不指定额外客户端，保存时使用游戏安装位置的默认客户端。</value></data>
+<data name="Downloads.ContentDetail.ViewAndEdit" xml:space="preserve"><value>查看与编辑</value></data>
+<data name="Downloads.ContentDetail.ViewAndEditTooltip" xml:space="preserve"><value>查看并编辑这个已注册的本地内容。</value></data>
+<data name="Downloads.ContentDetail.EditUnavailableTitle" xml:space="preserve"><value>无法编辑内容</value></data>
+<data name="Downloads.ContentDetail.EditUnavailableMessage" xml:space="preserve"><value>只有已注册的本地内容可以查看与编辑。</value></data>
 </root>

@@ -18939,4 +18939,8 @@ Mapped image texture reference</value>
 <data name="Settings.GameConfiguration.ShowLiveDeveloperOptions.Description" xml:space="preserve"><value>Show the Live mode choice when adding local content and on the GenLauncher download page, plus Export as Live source for downloaded content. Existing Live content still shows its LIVE badge and Live controls. When off, only the Live-choice entries are hidden, and existing Live content hides the Snapshot import option.</value></data>
 <data name="GameProfiles.Game.NoClient" xml:space="preserve"><value>No game client</value></data>
 <data name="GameProfiles.Game.NoClientDescription" xml:space="preserve"><value>No specific client selected; the installation's default client will be used.</value></data>
+<data name="Downloads.ContentDetail.ViewAndEdit" xml:space="preserve"><value>View &amp; Edit</value></data>
+<data name="Downloads.ContentDetail.ViewAndEditTooltip" xml:space="preserve"><value>View and edit this registered local content item.</value></data>
+<data name="Downloads.ContentDetail.EditUnavailableTitle" xml:space="preserve"><value>Cannot Edit Content</value></data>
+<data name="Downloads.ContentDetail.EditUnavailableMessage" xml:space="preserve"><value>Only registered local content can be edited.</value></data>
 </root>

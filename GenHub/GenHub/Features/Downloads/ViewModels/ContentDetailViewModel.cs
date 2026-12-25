@@ -87,6 +87,9 @@ namespace GenHub.Features.Downloads.ViewModels;
 /// <param name="localContentService">Optional local content service used to register an exported Live source.</param>
 /// <param name="genLauncherProvider">Optional GenLauncher provider used for direct Live-source downloads.</param>
 /// <param name="configurationProvider">Optional configuration provider supplying the Live source directory.</param>
+/// <param name="genLauncherNormalizationService">Optional GenLauncher normalization service used by the local content editor.</param>
+/// <param name="archivePayloadProcessor">Optional archive payload processor used by the local content editor.</param>
+/// <param name="editedAction">Optional callback invoked with the replacement manifest ID after a successful edit.</param>
 [SuppressMessage("Major Code Smell", "S107:Methods should not have too many parameters", Justification = "ContentDetailViewModel coordinates rich media, downloads, profile binding, and custom tabs.")]
 [SuppressMessage("Major Code Smell", "S2325:Methods and properties that don't access instance data should be static", Justification = "Properties and methods access CommunityToolkit MVVM generated instance properties.")]
 [SuppressMessage("Critical Code Smell", "S3776:Cognitive Complexity of methods should not be too high", Justification = "Content detail ViewModel coordinates complex UI state, downloads, and multiple catalog sources.")]
@@ -120,7 +123,10 @@ public partial class ContentDetailViewModel(
     IContentStorageService? contentStorageService = null,
     ILocalContentService? localContentService = null,
     GenLauncherProvider? genLauncherProvider = null,
-    IConfigurationProviderService? configurationProvider = null) : ObservableObject, IDisposable
+    IConfigurationProviderService? configurationProvider = null,
+    IGenLauncherNormalizationService? genLauncherNormalizationService = null,
+    IArchivePayloadProcessor? archivePayloadProcessor = null,
+    Func<string, Task>? editedAction = null) : ObservableObject, IDisposable
 {
     // ===== Constants =====
 
