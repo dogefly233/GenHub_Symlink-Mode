@@ -448,6 +448,8 @@ public static class GameSettingsMapper
             CommandLineArguments = profile.CommandLineArguments,
             GameSpyIPAddress = profile.GameSpyIPAddress,
             UseSteamLaunch = profile.UseSteamLaunch,
+            ShowMapEditorButton = profile.ShowMapEditorButton,
+            MapEditorExecutable = profile.MapEditorExecutable,
         };
 
         PopulateRequest(request, profile);

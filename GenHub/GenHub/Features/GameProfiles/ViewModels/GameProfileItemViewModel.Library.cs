@@ -250,6 +250,8 @@ public partial class GameProfileItemViewModel
         OnPropertyChanged(nameof(LibraryAddonCount));
         OnPropertyChanged(nameof(LibraryOtherContentCount));
         OnPropertyChanged(nameof(LibraryDescription));
+        OnPropertyChanged(nameof(ShowMapEditorButton));
+        OnPropertyChanged(nameof(MapEditorExecutable));
     }
 
     /// <summary>

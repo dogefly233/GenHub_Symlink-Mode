@@ -11,6 +11,12 @@ public class GameProfileSettingsBase
     /// <summary>Gets or sets whether to launch via Steam integration.</summary>
     public bool? UseSteamLaunch { get; set; }
 
+    /// <summary>Gets or sets whether the library profile page shows the map-editor launch button.</summary>
+    public bool? ShowMapEditorButton { get; set; }
+
+    /// <summary>Gets or sets the executable file name used to launch the map editor.</summary>
+    public string? MapEditorExecutable { get; set; }
+
     /// <summary>Gets or sets the command line arguments to pass to the game executable.</summary>
     public string? CommandLineArguments { get; set; }
 

@@ -453,6 +453,7 @@ public partial class GameProfileLauncherViewModel(
                         coverPath)
                     {
                         LaunchAction = card => LaunchProfileAsync(card, CancellationToken.None),
+                        MapEditorLaunchAction = LaunchMapEditorAsync,
                         EditProfileAction = EditProfile,
                         DeleteProfileAction = DeleteProfile,
                         CreateShortcutAction = CreateShortcut,
@@ -2842,6 +2843,7 @@ public partial class GameProfileLauncherViewModel(
                 coverPath)
             {
                 LaunchAction = card => LaunchProfileAsync(card, CancellationToken.None),
+                MapEditorLaunchAction = LaunchMapEditorAsync,
                 EditProfileAction = EditProfile,
                 DeleteProfileAction = DeleteProfile,
                 CreateShortcutAction = CreateShortcut,

@@ -50,6 +50,9 @@ public partial class GameProfileSettingsViewModel
             OnPropertyChanged(nameof(CanShareProfile));
             Name = ProfileConstants.DefaultProfileName;
             Description = string.Empty;
+            ShowMapEditorButton = false;
+            MapEditorChoice = Core.Models.Enums.MapEditorChoice.WorldBuilder;
+            MapEditorCustomExecutable = string.Empty;
             ColorValue = ProfileSharingConstants.DefaultThemeColor;
             _isNameCustomized = false;
             _isColorCustomized = false;
@@ -288,6 +291,7 @@ public partial class GameProfileSettingsViewModel
         CommandLineArguments = profile.CommandLineArguments ?? string.Empty;
         _originalUseSteamLaunch = profile.UseSteamLaunch ?? false;
         UseSteamLaunch = _originalUseSteamLaunch;
+        LoadMapEditorSettings(profile);
         LoadAvailableIconsAndCovers(profile.GameClient?.GameType.ToString() ?? ZeroHourName);
         GameTypeFilter = profile.GameClient?.GameType ?? Core.Models.Enums.GameType.ZeroHour;
 

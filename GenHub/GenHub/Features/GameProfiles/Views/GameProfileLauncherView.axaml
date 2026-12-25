@@ -140,6 +140,12 @@
                                                 <TextBlock Text="{localization:Localize GameProfiles.Card.Action.Stop}" VerticalAlignment="Center" />
                                             </StackPanel>
                                         </Button>
+                                        <Button Classes="action-secondary library-action" Command="{Binding LaunchMapEditorCommand}" IsVisible="{Binding ShowMapEditorButton}" Margin="0,0,12,8" ToolTip.Tip="{localization:Localize GameProfiles.Library.LaunchMapEditor}" AutomationProperties.Name="{localization:Localize GameProfiles.Library.LaunchMapEditor}">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <material:MaterialIcon Kind="MapOutline" Width="18" Height="18" VerticalAlignment="Center" />
+                                                <TextBlock Text="{localization:Localize GameProfiles.Library.LaunchMapEditor}" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
                                         <TextBlock Text="{Binding LibraryLaunchStatus}" Classes="library-secondary" VerticalAlignment="Center" IsVisible="{Binding IsPreparingWorkspace}" Margin="0,0,12,8" />
                                         <StackPanel VerticalAlignment="Center" Margin="8,0,12,8" Spacing="2" IsVisible="{Binding HasLibraryLastPlayed}">
                                             <TextBlock Text="{localization:Localize GameProfiles.Library.LastPlayed}" Classes="library-secondary" FontSize="11" FontWeight="SemiBold" />

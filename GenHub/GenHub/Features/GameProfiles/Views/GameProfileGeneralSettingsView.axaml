@@ -5,6 +5,7 @@
              xmlns:vm="clr-namespace:GenHub.Features.GameProfiles.ViewModels"
              xmlns:conv="clr-namespace:GenHub.Infrastructure.Converters"
              xmlns:converters="clr-namespace:Avalonia.Data.Converters;assembly=Avalonia.Base"
+             xmlns:enums="clr-namespace:GenHub.Core.Models.Enums;assembly=GenHub.Core"
              xmlns:localization="clr-namespace:GenHub.Common.Markup;assembly=GenHub"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="1200"
              x:Class="GenHub.Features.GameProfiles.Views.GameProfileGeneralSettingsView"
@@ -18,6 +19,7 @@
         <conv:ColorToBrushConverter x:Key="ColorToBrushConverter" />
         <conv:NullableDecimalToIntConverter x:Key="NullableDecimalToIntConverter" />
         <conv:IntToBoolConverter x:Key="IntToBoolConverter" />
+        <conv:EnumToBoolConverter x:Key="EnumToBoolConverter" />
         <conv:EqualityConverter x:Key="EqualityConverter" />
     </UserControl.Resources>
 
@@ -92,6 +94,36 @@
                                          MinHeight="84"
                                          MaxHeight="160"
                                          VerticalContentAlignment="Top" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Classes="settings-card" Margin="0">
+                            <StackPanel Spacing="8">
+                                <CheckBox Content="{localization:Localize GameProfiles.General.MapEditor.Enable}"
+                                          IsChecked="{Binding ShowMapEditorButton, Mode=TwoWay}"
+                                          FontWeight="SemiBold" />
+                                <TextBlock Text="{localization:Localize GameProfiles.General.MapEditor.EnableHint}"
+                                           Classes="row-hint" TextWrapping="Wrap" />
+                                <StackPanel Spacing="6" IsVisible="{Binding ShowMapEditorButton}">
+                                    <TextBlock Classes="row-label" Text="{localization:Localize GameProfiles.General.MapEditor.ExecutableLabel}" />
+                                    <RadioButton GroupName="ProfileMapEditorExecutable"
+                                                 Content="WorldBuilder.exe"
+                                                 IsChecked="{Binding MapEditorChoice, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static enums:MapEditorChoice.WorldBuilder}, Mode=TwoWay}" />
+                                    <RadioButton GroupName="ProfileMapEditorExecutable"
+                                                 Content="WorldBuilderZH.exe"
+                                                 IsChecked="{Binding MapEditorChoice, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static enums:MapEditorChoice.WorldBuilderZh}, Mode=TwoWay}" />
+                                    <RadioButton GroupName="ProfileMapEditorExecutable"
+                                                 Content="{localization:Localize GameProfiles.General.MapEditor.Custom}"
+                                                 IsChecked="{Binding MapEditorChoice, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static enums:MapEditorChoice.Custom}, Mode=TwoWay}" />
+                                    <TextBox Classes="form-field"
+                                             Text="{Binding MapEditorCustomExecutable, Mode=TwoWay}"
+                                             IsVisible="{Binding IsMapEditorCustomSelected}"
+                                             Watermark="{localization:Localize GameProfiles.General.MapEditor.CustomWatermark}" />
+                                    <TextBlock Text="{localization:Localize GameProfiles.General.MapEditor.CustomHint}"
+                                               Classes="row-hint"
+                                               TextWrapping="Wrap"
+                                               IsVisible="{Binding IsMapEditorCustomSelected}" />
+                                </StackPanel>
                             </StackPanel>
                         </Border>
 

@@ -145,6 +145,8 @@ public class GameProfileManager(
                 CommandLineArguments = request.CommandLineArguments ?? string.Empty,
                 GameSpyIPAddress = request.GameSpyIPAddress,
                 UseSteamLaunch = request.UseSteamLaunch,
+                ShowMapEditorButton = request.ShowMapEditorButton ?? false,
+                MapEditorExecutable = MapEditorConstants.NormalizeExecutable(request.MapEditorExecutable),
             };
 
             // Load settings only for regular game profiles (Tool profiles don't have game settings)
@@ -1307,6 +1309,16 @@ public class GameProfileManager(
         if (request.UseSteamLaunch.HasValue)
         {
             profile.UseSteamLaunch = request.UseSteamLaunch.Value;
+        }
+
+        if (request.ShowMapEditorButton.HasValue)
+        {
+            profile.ShowMapEditorButton = request.ShowMapEditorButton.Value;
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.MapEditorExecutable))
+        {
+            profile.MapEditorExecutable = MapEditorConstants.NormalizeExecutable(request.MapEditorExecutable);
         }
 
         if (request.ActiveWorkspaceId != null)

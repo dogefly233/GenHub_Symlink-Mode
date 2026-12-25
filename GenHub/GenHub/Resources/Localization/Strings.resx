@@ -18943,4 +18943,15 @@ Mapped image texture reference</value>
 <data name="Downloads.ContentDetail.ViewAndEditTooltip" xml:space="preserve"><value>View and edit this registered local content item.</value></data>
 <data name="Downloads.ContentDetail.EditUnavailableTitle" xml:space="preserve"><value>Cannot Edit Content</value></data>
 <data name="Downloads.ContentDetail.EditUnavailableMessage" xml:space="preserve"><value>Only registered local content can be edited.</value></data>
+<data name="GameProfiles.General.MapEditor.Enable" xml:space="preserve"><value>Map editor button</value></data>
+<data name="GameProfiles.General.MapEditor.EnableHint" xml:space="preserve"><value>Show a Launch Map Editor button beside the Play button on the library profile page.</value></data>
+<data name="GameProfiles.General.MapEditor.ExecutableLabel" xml:space="preserve"><value>Map editor executable</value></data>
+<data name="GameProfiles.General.MapEditor.Custom" xml:space="preserve"><value>Custom</value></data>
+<data name="GameProfiles.General.MapEditor.CustomWatermark" xml:space="preserve"><value>e.g. MyWorldBuilder or WorldBuilderZH.exe</value></data>
+<data name="GameProfiles.General.MapEditor.CustomHint" xml:space="preserve"><value>Enter a file name only; a missing .exe suffix is added automatically.</value></data>
+<data name="GameProfiles.Library.LaunchMapEditor" xml:space="preserve"><value>Launch Map Editor</value></data>
+<data name="GameProfiles.Library.MapEditorMissingTitle" xml:space="preserve"><value>Map Editor Not Found</value></data>
+<data name="GameProfiles.Library.MapEditorMissingMessage" xml:space="preserve"><value>Could not find {0} in the workspace or game directory.</value></data>
+<data name="GameProfiles.Library.MapEditorLaunchFailedTitle" xml:space="preserve"><value>Could Not Launch Map Editor</value></data>
+<data name="GameProfiles.Library.MapEditorLaunchFailedMessage" xml:space="preserve"><value>Could not launch {0}: {1}</value></data>
 </root>

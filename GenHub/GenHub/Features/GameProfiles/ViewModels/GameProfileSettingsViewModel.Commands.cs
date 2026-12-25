@@ -851,6 +851,8 @@ public partial class GameProfileSettingsViewModel
             IconPath = IconPath,
             CoverPath = CoverPath,
             ThemeColor = ColorValue,
+            ShowMapEditorButton = ShowMapEditorButton,
+            MapEditorExecutable = ResolveMapEditorExecutable(),
         };
 
         var gameSettings = GameSettingsViewModel.GetProfileSettings();
@@ -1061,6 +1063,8 @@ public partial class GameProfileSettingsViewModel
             ActiveWorkspaceId = originalProfile.ActiveWorkspaceId,
             EnabledContentIds = originalEnabledContentIds,
             CommandLineArguments = originalProfile.CommandLineArguments,
+            ShowMapEditorButton = originalProfile.ShowMapEditorButton,
+            MapEditorExecutable = originalProfile.MapEditorExecutable,
             IconPath = originalProfile.IconPath,
             CoverPath = originalProfile.CoverPath,
             GameClient = originalProfile.GameClient,
@@ -1093,6 +1097,8 @@ public partial class GameProfileSettingsViewModel
             IconPath = IconPath,
             CoverPath = CoverPath,
             GameClient = activeGameClient,
+            ShowMapEditorButton = ShowMapEditorButton,
+            MapEditorExecutable = ResolveMapEditorExecutable(),
         };
 
         PopulateGameSettings(updateRequest, gameSettings);

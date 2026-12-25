@@ -1,3 +1,4 @@
+using GenHub.Core.Constants;
 using GenHub.Core.Models.Enums;
 using System.Collections.Generic;
 
@@ -52,6 +53,16 @@ public sealed class SharedProfileMetadata
     /// Gets a value indicating whether to use Steam launch.
     /// </summary>
     public bool? UseSteamLaunch { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the library profile page shows the map-editor launch button.
+    /// </summary>
+    public bool ShowMapEditorButton { get; init; }
+
+    /// <summary>
+    /// Gets the map-editor executable file name.
+    /// </summary>
+    public string MapEditorExecutable { get; init; } = MapEditorConstants.DefaultExecutable;
 
     /// <summary>
     /// Gets the preferred workspace strategy.

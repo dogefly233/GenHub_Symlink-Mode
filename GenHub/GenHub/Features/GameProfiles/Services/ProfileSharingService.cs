@@ -2200,6 +2200,8 @@ public class ProfileSharingService(
             UseSteamLaunch = selectedInstallation != null
                 ? selectedInstallation.InstallationType == GameInstallationType.Steam
                 : package.Profile.UseSteamLaunch ?? false,
+            ShowMapEditorButton = package.Profile.ShowMapEditorButton,
+            MapEditorExecutable = MapEditorConstants.NormalizeExecutable(package.Profile.MapEditorExecutable),
             EnabledContentIds = enabledIds,
         };
 
@@ -2279,6 +2281,8 @@ public class ProfileSharingService(
                 GameVersion = profile.Version,
                 GameClientManifestId = profile.GameClient?.Id,
                 UseSteamLaunch = profile.UseSteamLaunch,
+                ShowMapEditorButton = profile.ShowMapEditorButton ?? false,
+                MapEditorExecutable = profile.MapEditorExecutable ?? MapEditorConstants.DefaultExecutable,
                 WorkspaceStrategy = profile.WorkspaceStrategy,
                 CommandLineArguments = profile.CommandLineArguments ?? string.Empty,
                 GameSettingsOverrides = settingsOverrides,

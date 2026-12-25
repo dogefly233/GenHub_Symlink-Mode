@@ -18940,4 +18940,15 @@ ID 遵循“version.publisherId.contentType.contentId”并支持前缀匹配，
 <data name="Downloads.ContentDetail.ViewAndEditTooltip" xml:space="preserve"><value>查看并编辑这个已注册的本地内容。</value></data>
 <data name="Downloads.ContentDetail.EditUnavailableTitle" xml:space="preserve"><value>无法编辑内容</value></data>
 <data name="Downloads.ContentDetail.EditUnavailableMessage" xml:space="preserve"><value>只有已注册的本地内容可以查看与编辑。</value></data>
+<data name="GameProfiles.General.MapEditor.Enable" xml:space="preserve"><value>启动地图编辑器按钮</value></data>
+<data name="GameProfiles.General.MapEditor.EnableHint" xml:space="preserve"><value>在图书馆配置首页的“启动”按钮旁显示“启动地图编辑器”按钮。</value></data>
+<data name="GameProfiles.General.MapEditor.ExecutableLabel" xml:space="preserve"><value>地图编辑器程序</value></data>
+<data name="GameProfiles.General.MapEditor.Custom" xml:space="preserve"><value>自定义</value></data>
+<data name="GameProfiles.General.MapEditor.CustomWatermark" xml:space="preserve"><value>例如 MyWorldBuilder 或 WorldBuilderZH.exe</value></data>
+<data name="GameProfiles.General.MapEditor.CustomHint" xml:space="preserve"><value>只填文件名；如果没写 .exe 会自动补上。</value></data>
+<data name="GameProfiles.Library.LaunchMapEditor" xml:space="preserve"><value>启动地图编辑器</value></data>
+<data name="GameProfiles.Library.MapEditorMissingTitle" xml:space="preserve"><value>找不到地图编辑器</value></data>
+<data name="GameProfiles.Library.MapEditorMissingMessage" xml:space="preserve"><value>在工作区或游戏目录中找不到 {0}。</value></data>
+<data name="GameProfiles.Library.MapEditorLaunchFailedTitle" xml:space="preserve"><value>无法启动地图编辑器</value></data>
+<data name="GameProfiles.Library.MapEditorLaunchFailedMessage" xml:space="preserve"><value>无法启动 {0}：{1}</value></data>
 </root>
