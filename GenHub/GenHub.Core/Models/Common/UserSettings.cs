@@ -101,6 +101,12 @@ public class UserSettings
     /// </summary>
     public bool DownloadGenLauncherAsLive { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether Live developer options are shown in the UI.
+    /// This only controls visibility; it does not enable or disable Live functionality.
+    /// </summary>
+    public bool ShowLiveDeveloperOptions { get; set; }
+
     /// <summary>Gets or sets the user-agent string for downloads.</summary>
     public string? DownloadUserAgent { get; set; } = GenHub.Core.Constants.ApiConstants.DefaultUserAgent;
 
@@ -284,6 +290,7 @@ public class UserSettings
             DownloadStagingDirectory = DownloadStagingDirectory,
             LiveSourceDirectory = LiveSourceDirectory,
             DownloadGenLauncherAsLive = DownloadGenLauncherAsLive,
+            ShowLiveDeveloperOptions = ShowLiveDeveloperOptions,
             DownloadUserAgent = DownloadUserAgent,
             SettingsFilePath = SettingsFilePath,
             CachePath = CachePath,

@@ -32,6 +32,7 @@ namespace GenHub.Features.GameProfiles.ViewModels;
 /// <param name="archivePayloadProcessor">Service for archive extraction and payload structure normalization.</param>
 /// <param name="logger">Logger instance.</param>
 /// <param name="localizationService">Localization service for user-facing status and progress messages.</param>
+/// <param name="configurationProvider">Optional configuration provider controlling Live option visibility.</param>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Major Code Smell", "S2325:Methods and properties that don't access instance data should be static", Justification = "ViewModel instance methods access CommunityToolkit MVVM generated properties.")]
 public partial class AddLocalContentViewModel(
     ILocalContentService localContentService,
@@ -40,7 +41,8 @@ public partial class AddLocalContentViewModel(
     IDialogService? dialogService,
     IArchivePayloadProcessor? archivePayloadProcessor = null,
     ILogger<AddLocalContentViewModel>? logger = null,
-    ILocalizationService? localizationService = null) : ObservableObject, IDisposable
+    ILocalizationService? localizationService = null,
+    IConfigurationProviderService? configurationProvider = null) : ObservableObject, IDisposable
 {
     private const string StatusImportSkippedCollisionKey = "Profiles.AddLocalContent.StatusImportSkippedCollision";
     private const string StatusImportSkippedCollisionFallback = "Import skipped due to file collisions.";
@@ -85,6 +87,12 @@ public partial class AddLocalContentViewModel(
     /// </summary>
     public IReadOnlyList<ContentType> AvailableContentTypes =>
         IsLiveSource ? LiveContentTypes : AllowedContentTypes;
+
+    /// <summary>
+    /// Gets a value indicating whether Live developer source-mode options should be shown.
+    /// </summary>
+    public bool ShowLiveDeveloperOptions =>
+        configurationProvider?.GetShowLiveDeveloperOptions() ?? false;
 
     /// <summary>
     /// Gets or sets a value indicating whether the dialog is in snapshot mode.

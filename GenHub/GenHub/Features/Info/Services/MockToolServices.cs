@@ -911,6 +911,9 @@ public class MockConfigurationProviderService : IConfigurationProviderService
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "GenHub", "LiveSources");
 
     /// <inheritdoc/>
+    public bool GetShowLiveDeveloperOptions() => false;
+
+    /// <inheritdoc/>
     public int GetDownloadTimeoutSeconds() => 300;
 
     /// <inheritdoc/>

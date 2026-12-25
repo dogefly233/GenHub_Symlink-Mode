@@ -14,6 +14,7 @@ using GenHub.Core.Interfaces.Notifications;
 using GenHub.Core.Interfaces.Steam;
 using GenHub.Core.Interfaces.UserData;
 using GenHub.Core.Interfaces.Workspace;
+using GenHub.Core.Messages;
 using GenHub.Core.Models.Enums;
 using GenHub.Core.Models.GameClients;
 using GenHub.Core.Models.GameProfile;
@@ -191,6 +192,9 @@ public partial class GameProfileSettingsViewModel : ViewModelBase,
 
         WeakReferenceMessenger.Default.Register<Core.Models.Content.ContentAcquiredMessage>(this);
         WeakReferenceMessenger.Default.Register<ManifestReplacedMessage>(this);
+        WeakReferenceMessenger.Default.Register<LiveDeveloperOptionsVisibilityChangedMessage>(
+            this,
+            static (recipient, _) => ((GameProfileSettingsViewModel)recipient).RefreshLiveDeveloperOptionsVisibility());
 
         EnabledContent.CollectionChanged += OnEnabledContentCollectionChanged;
         StartLiveSyncMonitoring();

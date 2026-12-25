@@ -43,6 +43,30 @@ public static class DownloadMessageMatchHelper
         return MatchesProviderAndNameFallback(providerName, contentName, item);
     }
 
+    /// <summary>
+    /// Computes a stable key for the artifact being downloaded. Card-level and file-level
+    /// search results for the same explicit download URL share this key so a second click
+    /// joins the existing in-flight download instead of starting a duplicate one.
+    /// </summary>
+    /// <param name="item">The search result to key.</param>
+    /// <returns>The task key.</returns>
+    public static string GetDownloadKey(ContentSearchResult item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+
+        var provider = item.ProviderName ?? string.Empty;
+        var selectedUrl = item.SelectedDownloadUrl?.Trim();
+        if (!string.IsNullOrWhiteSpace(selectedUrl) &&
+            Uri.TryCreate(selectedUrl, UriKind.Absolute, out var downloadUri))
+        {
+            return $"{provider}::url:{downloadUri.AbsoluteUri}";
+        }
+
+        return !string.IsNullOrWhiteSpace(item.Id)
+            ? $"{provider}::{item.Id}"
+            : $"{provider}::{item.Name}";
+    }
+
     private static bool MatchesContentKey(string? contentKey, ContentSearchResult item)
     {
         if (string.IsNullOrEmpty(contentKey))
@@ -50,7 +74,7 @@ public static class DownloadMessageMatchHelper
             return false;
         }
 
-        var expectedKey = $"{item.ProviderName}::{item.Id}";
+        var expectedKey = GetDownloadKey(item);
         if (string.Equals(contentKey, expectedKey, StringComparison.OrdinalIgnoreCase))
         {
             return true;

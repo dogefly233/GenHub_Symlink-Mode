@@ -157,6 +157,12 @@ public class ConfigurationProviderService(
     }
 
     /// <inheritdoc />
+    public bool GetShowLiveDeveloperOptions()
+    {
+        return _userSettings.Get().ShowLiveDeveloperOptions;
+    }
+
+    /// <inheritdoc />
     public int GetDownloadTimeoutSeconds()
     {
         var settings = _userSettings.Get();

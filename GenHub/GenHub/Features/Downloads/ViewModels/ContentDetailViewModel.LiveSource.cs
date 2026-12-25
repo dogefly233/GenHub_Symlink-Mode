@@ -45,6 +45,12 @@ public partial class ContentDetailViewModel
     private bool _isLiveDownloadSelected = userSettingsService?.Get().DownloadGenLauncherAsLive ?? false;
 
     /// <summary>
+    /// Gets or sets a value indicating whether Live developer options should be shown.
+    /// </summary>
+    [ObservableProperty]
+    private bool _isLiveDeveloperOptionsVisible = configurationProvider?.GetShowLiveDeveloperOptions() ?? false;
+
+    /// <summary>
     /// Gets a value indicating whether the selected downloaded content can be exported as a Live source.
     /// </summary>
     public bool CanExportLiveSource =>

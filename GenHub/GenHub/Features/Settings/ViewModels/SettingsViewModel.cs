@@ -206,6 +206,9 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     private string _liveSourceDirectory = string.Empty;
 
     [ObservableProperty]
+    private bool _showLiveDeveloperOptions;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SteamAccountStatusText))]
     [NotifyPropertyChangedFor(nameof(SteamAccountStatusColor))]
     [NotifyPropertyChangedFor(nameof(CanSignInToSteam))]
@@ -1156,6 +1159,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             AllowSystemProxyForProtectedRequests = settings.AllowSystemProxyForProtectedRequests;
             DownloadStagingDirectory = settings.DownloadStagingDirectory ?? string.Empty;
             LiveSourceDirectory = settings.LiveSourceDirectory ?? string.Empty;
+            ShowLiveDeveloperOptions = settings.ShowLiveDeveloperOptions;
             EnableDetailedLogging = settings.EnableDetailedLogging;
             TelemetryPreference = settings.TelemetryPreference;
             DefaultWorkspaceStrategy = settings.DefaultWorkspaceStrategy;
@@ -1221,6 +1225,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
                 settings.LiveSourceDirectory = string.IsNullOrWhiteSpace(LiveSourceDirectory)
                     ? null
                     : LiveSourceDirectory;
+                settings.ShowLiveDeveloperOptions = ShowLiveDeveloperOptions;
                 settings.EnableDetailedLogging = EnableDetailedLogging;
                 settings.TelemetryPreference = TelemetryPreference;
                 settings.DefaultWorkspaceStrategy = DefaultWorkspaceStrategy;
@@ -1249,6 +1254,8 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             });
 
             await _userSettingsService.SaveAsync();
+
+            WeakReferenceMessenger.Default.Send(new LiveDeveloperOptionsVisibilityChangedMessage(ShowLiveDeveloperOptions));
 
             // Notify components of updated update settings
             WeakReferenceMessenger.Default.Send(new UpdateSettingsChangedMessage(
@@ -1300,6 +1307,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
             AllowSystemProxyForProtectedRequests = false;
             DownloadStagingDirectory = string.Empty;
             LiveSourceDirectory = string.Empty;
+            ShowLiveDeveloperOptions = false;
             _userSettingsService.Update(settings => settings.DownloadGenLauncherAsLive = false);
             WeakReferenceMessenger.Default.Send(new LiveDownloadModeChangedMessage(false));
             EnableDetailedLogging = false;

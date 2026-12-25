@@ -1,4 +1,5 @@
 using GenHub.Core.Interfaces.Common;
+using GenHub.Core.Messages;
 using GenHub.Core.Models.Results.Content;
 using System;
 using System.Collections.Concurrent;
@@ -44,9 +45,7 @@ public sealed class ContentAcquisitionStagingRegistry
     public static string GetDownloadKey(ContentSearchResult searchResult)
     {
         ArgumentNullException.ThrowIfNull(searchResult);
-        return !string.IsNullOrWhiteSpace(searchResult.Id)
-            ? $"{searchResult.ProviderName}::{searchResult.Id}"
-            : $"{searchResult.ProviderName}::{searchResult.Name}";
+        return DownloadMessageMatchHelper.GetDownloadKey(searchResult);
     }
 
     /// <summary>

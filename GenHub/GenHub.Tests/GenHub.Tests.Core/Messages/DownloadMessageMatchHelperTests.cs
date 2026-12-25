@@ -192,4 +192,75 @@ public sealed class DownloadMessageMatchHelperTests
 
         Assert.False(result);
     }
+
+    /// <summary>
+    /// Verifies that the card-level result and the file-level result for the same download URL
+    /// resolve to one canonical task key.
+    /// </summary>
+    [Fact]
+    public void GetDownloadKey_UsesSelectedDownloadUrl_ForParentAndFileRows()
+    {
+        var parent = new ContentSearchResult
+        {
+            Id = "genlauncher-zerohour-control-bar-pro",
+            Name = "Control Bar Pro",
+            ProviderName = "genlauncher",
+            SelectedDownloadUrl = "https://example.test/downloads/ControlBar.rar",
+        };
+        var fileRow = new ContentSearchResult
+        {
+            Id = "file:abc123",
+            Name = "Control Bar Pro",
+            ProviderName = "genlauncher",
+            SelectedDownloadUrl = "https://example.test/downloads/ControlBar.rar",
+        };
+
+        var parentKey = DownloadMessageMatchHelper.GetDownloadKey(parent);
+        var fileKey = DownloadMessageMatchHelper.GetDownloadKey(fileRow);
+
+        Assert.Equal(parentKey, fileKey);
+        Assert.StartsWith("genlauncher::url:", parentKey, System.StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Verifies that messages carrying the canonical URL key match both representations of a download.
+    /// </summary>
+    [Fact]
+    public void Matches_ReturnsTrue_WhenContentKeyUsesSelectedDownloadUrlKey()
+    {
+        var item = new ContentSearchResult
+        {
+            Id = "genlauncher-zerohour-control-bar-pro",
+            Name = "Control Bar Pro",
+            ProviderName = "genlauncher",
+            SelectedDownloadUrl = "https://example.test/downloads/ControlBar.rar",
+        };
+        var key = DownloadMessageMatchHelper.GetDownloadKey(item);
+
+        var result = DownloadMessageMatchHelper.Matches(
+            contentKey: key,
+            contentId: null,
+            providerName: null,
+            contentName: null,
+            item: item);
+
+        Assert.True(result);
+    }
+
+    /// <summary>
+    /// Verifies that a relative URL still falls back to the legacy ID/name key.
+    /// </summary>
+    [Fact]
+    public void GetDownloadKey_FallsBackToId_WhenUrlIsNotAbsolute()
+    {
+        var item = new ContentSearchResult
+        {
+            Id = "item123",
+            Name = "Item Name",
+            ProviderName = "ModDB",
+            SelectedDownloadUrl = "downloads/item.zip",
+        };
+
+        Assert.Equal("ModDB::item123", DownloadMessageMatchHelper.GetDownloadKey(item));
+    }
 }

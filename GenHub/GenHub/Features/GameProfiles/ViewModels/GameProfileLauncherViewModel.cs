@@ -2977,6 +2977,13 @@ public partial class GameProfileLauncherViewModel(
                 ?? Profiles.FirstOrDefault(p => p.ProfileId == profile.ProfileId)
                 ?? profile;
 
+            if (!string.IsNullOrWhiteSpace(launchResult.Data.WorkspaceId))
+            {
+                liveProfile.UpdateWorkspaceStatus(
+                    launchResult.Data.WorkspaceId,
+                    liveProfile.LibraryProfile.WorkspaceStrategy ?? WorkspaceConstants.DefaultWorkspaceStrategy);
+            }
+
             liveProfile.IsProcessRunning = true;
             liveProfile.ProcessId = launchResult.Data.ProcessInfo.ProcessId;
             liveProfile.ProcessInstanceId = launchResult.Data.ProcessInfo.ProcessInstanceId;

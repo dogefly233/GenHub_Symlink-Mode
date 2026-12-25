@@ -717,6 +717,9 @@ public partial class GameProfileItemViewModel : ViewModelBase
 
             UpdateDescription(gameProfile);
             RefreshSteamLaunchState(gameProfile);
+            UpdateWorkspaceStatus(
+                gameProfile.ActiveWorkspaceId,
+                gameProfile.WorkspaceStrategy ?? WorkspaceConstants.DefaultWorkspaceStrategy);
         }
 
         ResolveCompatibilityBadge(updatedProfile);

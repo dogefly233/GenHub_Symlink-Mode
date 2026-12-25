@@ -260,6 +260,11 @@ public sealed partial class DownloadsBrowserViewModel(
     private bool _isLiveModeEnabled =
         (userSettingsService ?? serviceProvider.GetService<IUserSettingsService>())?.Get().DownloadGenLauncherAsLive ?? false;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowGenLauncherLiveModeOption))]
+    private bool _isLiveDeveloperOptionsVisible =
+        (userSettingsService ?? serviceProvider.GetService<IUserSettingsService>())?.Get().ShowLiveDeveloperOptions ?? false;
+
     /// <summary>Gets the currently active coordinator-managed download tasks.</summary>
     public ObservableCollection<DownloadTaskItemViewModel> ActiveDownloadTasks { get; } = [];
 
@@ -299,6 +304,7 @@ public sealed partial class DownloadsBrowserViewModel(
                 OnPropertyChanged(nameof(CanShowCatalogSwitcher));
                 OnPropertyChanged(nameof(CanReloadCatalog));
                 OnPropertyChanged(nameof(IsGenLauncherSelected));
+                OnPropertyChanged(nameof(ShowGenLauncherLiveModeOption));
                 OnPropertyChanged(nameof(IsDownloadedContentSelected));
                 ReloadCatalogCommand.NotifyCanExecuteChanged();
                 HandleSelectedPublisherChanged(value);
@@ -311,6 +317,11 @@ public sealed partial class DownloadsBrowserViewModel(
     /// </summary>
     public bool IsGenLauncherSelected =>
         string.Equals(SelectedPublisher?.PublisherId, PublisherTypeConstants.GenLauncher, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Gets a value indicating whether the GenLauncher Live-mode option should be visible.
+    /// </summary>
+    public bool ShowGenLauncherLiveModeOption => IsGenLauncherSelected && IsLiveDeveloperOptionsVisible;
 
     /// <summary>
     /// Gets a value indicating whether the selected publisher is the downloaded-content library.
@@ -454,6 +465,9 @@ public sealed partial class DownloadsBrowserViewModel(
             WeakReferenceMessenger.Default.Register<LiveDownloadModeChangedMessage>(
                 this,
                 static (recipient, message) => ((DownloadsBrowserViewModel)recipient).IsLiveModeEnabled = message.isEnabled);
+            WeakReferenceMessenger.Default.Register<LiveDeveloperOptionsVisibilityChangedMessage>(
+                this,
+                static (recipient, message) => ((DownloadsBrowserViewModel)recipient).IsLiveDeveloperOptionsVisible = message.isVisible);
             WeakReferenceMessenger.Default.Register<ContentDownloadStartedMessage>(
                 this,
                 static (recipient, message) => ((DownloadsBrowserViewModel)recipient).OnDownloadTaskStarted(message));
@@ -558,6 +572,7 @@ public sealed partial class DownloadsBrowserViewModel(
             {
                 WeakReferenceMessenger.Default.Unregister<ContentLibraryClearedMessage>(this);
                 WeakReferenceMessenger.Default.Unregister<LiveDownloadModeChangedMessage>(this);
+                WeakReferenceMessenger.Default.Unregister<LiveDeveloperOptionsVisibilityChangedMessage>(this);
                 WeakReferenceMessenger.Default.Unregister<ContentDownloadStartedMessage>(this);
                 WeakReferenceMessenger.Default.Unregister<ContentDownloadProgressMessage>(this);
                 WeakReferenceMessenger.Default.Unregister<ContentDownloadCompletedMessage>(this);
@@ -2491,7 +2506,8 @@ public sealed partial class DownloadsBrowserViewModel(
             serviceProvider.GetService<IDialogService>(),
             serviceProvider.GetService<IArchivePayloadProcessor>(),
             serviceProvider.GetService<ILogger<AddLocalContentViewModel>>(),
-            _localizationService);
+            _localizationService,
+            serviceProvider.GetService<IConfigurationProviderService>());
         var window = new AddLocalContentWindow { DataContext = vm };
         var result = await window.ShowDialog<bool>(owner);
         if (!result || vm.CreatedContentItem == null)
@@ -4518,12 +4534,12 @@ public sealed partial class DownloadsBrowserViewModel(
                 return;
             }
 
-            task.CanPause = IsCoordinatorManagedTask(message.ContentKey);
             if (task.IsPaused)
             {
                 return;
             }
 
+            task.CanPause = IsCoordinatorManagedTask(message.ContentKey);
             task.ProgressPercentage = Math.Clamp(message.ProgressPercentage, 0, 100);
             task.StatusMessage = message.StatusMessage;
             HasActiveDownloadTasks = ActiveDownloadTasks.Count > 0;
@@ -4545,6 +4561,7 @@ public sealed partial class DownloadsBrowserViewModel(
                 task.ProgressPercentage = 0;
                 task.StatusMessage = GetTaskLabel("Downloads.Tasks.Paused", "Paused");
                 task.PauseResumeText = GetTaskLabel("Downloads.Tasks.Resume", "Resume");
+                task.CanPause = true;
                 task.CanResume = true;
                 return;
             }
@@ -4600,7 +4617,7 @@ public sealed partial class DownloadsBrowserViewModel(
     [RelayCommand]
     private void PauseOrResumeDownloadTask(DownloadTaskItemViewModel? task)
     {
-        if (task == null || !task.CanPause)
+        if (task == null || !task.CanTogglePause)
         {
             return;
         }

@@ -99,6 +99,22 @@
                 <TextBlock Classes="group-header" Text="{localization:Localize GameProfiles.Game.ClientHeader}" />
                 <Border x:Name="ClientCard" Classes="section-card">
                 <StackPanel>
+                    <Border Classes="choice-row" IsVisible="{Binding !IsStandaloneToolProfile}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                                <TextBlock Classes="row-label" Text="{localization:Localize GameProfiles.Game.NoClient}" />
+                                <TextBlock Classes="row-hint" Text="{localization:Localize GameProfiles.Game.NoClientDescription}" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" Classes="selected-label"
+                                       Text="{localization:Localize GameProfiles.Game.Selected}"
+                                       IsVisible="{Binding IsNoGameClientSelected}" />
+                            <Button Grid.Column="1" Classes="action-secondary"
+                                    Content="{localization:Localize GameProfiles.Game.Select}"
+                                    IsVisible="{Binding !IsNoGameClientSelected}"
+                                    Command="{Binding SelectNoGameClientCommand}"
+                                    AutomationProperties.Name="{localization:Localize GameProfiles.Game.NoClient}" />
+                        </Grid>
+                    </Border>
                     <TextBlock Classes="row-hint" Margin="20,16"
                                Text="{localization:Localize GameProfiles.Game.NoClients}"
                                IsVisible="{Binding IsGameClientListEmpty}" />

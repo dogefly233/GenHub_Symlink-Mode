@@ -55,6 +55,12 @@ public interface IConfigurationProviderService
     string GetLiveSourceDirectory();
 
     /// <summary>
+    /// Gets whether Live developer options are visible in the UI.
+    /// </summary>
+    /// <returns>True if Live developer options should be shown; otherwise, false.</returns>
+    bool GetShowLiveDeveloperOptions();
+
+    /// <summary>
     /// Gets the effective download timeout in seconds.
     /// </summary>
     /// <returns>The download timeout in seconds.</returns>

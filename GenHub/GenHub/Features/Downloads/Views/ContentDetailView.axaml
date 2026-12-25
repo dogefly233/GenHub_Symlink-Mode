@@ -1356,11 +1356,17 @@
                             </Button>
 
                             <CheckBox x:Name="LiveDownloadOption"
-                                      IsVisible="{Binding CanDownloadLiveSource}"
                                       IsChecked="{Binding IsLiveDownloadSelected}"
                                       Content="{localization:Localize Downloads.ContentDetail.LiveDownloadOption}"
                                       ToolTip.Tip="{localization:Localize Downloads.ContentDetail.LiveDownloadOptionTooltip}"
-                                      Foreground="{DynamicResource TextPrimary}"/>
+                                      Foreground="{DynamicResource TextPrimary}">
+                                <CheckBox.IsVisible>
+                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                        <Binding Path="CanDownloadLiveSource"/>
+                                        <Binding Path="IsLiveDeveloperOptionsVisible"/>
+                                    </MultiBinding>
+                                </CheckBox.IsVisible>
+                            </CheckBox>
 
                             <!-- Update Button (visible when update is available) -->
                             <Button x:Name="UpdateButton" HorizontalAlignment="Stretch"
@@ -1389,11 +1395,16 @@
 
                             <!-- Export downloaded snapshot to a loose Live development source -->
                             <Button x:Name="ExportLiveSourceButton" HorizontalAlignment="Stretch"
-                                    IsVisible="{Binding IsDownloaded}"
                                     IsEnabled="{Binding CanExportLiveSource}"
                                     Command="{Binding ExportLiveSourceCommand}"
                                     ToolTip.Tip="{localization:Localize Downloads.ContentDetail.ExportLiveSourceTooltip}"
                                     Classes="action-secondary" MinHeight="48">
+                                <Button.IsVisible>
+                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                        <Binding Path="IsDownloaded"/>
+                                        <Binding Path="IsLiveDeveloperOptionsVisible"/>
+                                    </MultiBinding>
+                                </Button.IsVisible>
                                 <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
                                     <material:MaterialIcon Kind="FolderPlusOutline" Width="{DynamicResource ActionIconSize}" Height="{DynamicResource ActionIconSize}"/>
                                     <TextBlock Text="{localization:Localize Downloads.ContentDetail.ExportLiveSource}" VerticalAlignment="Center"/>

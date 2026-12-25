@@ -240,8 +240,16 @@
                          Classes="setting-description" TextWrapping="Wrap" />
             </StackPanel>
 
-            <!-- Live source directory -->
+            <!-- Live developer options: visibility only; the underlying settings keep their state. -->
             <StackPanel Spacing="8">
+              <CheckBox Content="{localization:Localize Settings.Downloads.ShowLiveDeveloperOptions.Label}"
+                        IsChecked="{Binding ShowLiveDeveloperOptions}" />
+              <TextBlock Text="{localization:Localize Settings.Downloads.ShowLiveDeveloperOptions.Description}"
+                         Classes="setting-description" Margin="24,0,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+
+            <!-- Live source directory -->
+            <StackPanel Spacing="8" IsVisible="{Binding ShowLiveDeveloperOptions}">
               <TextBlock Text="{localization:Localize Settings.Downloads.LiveSourceDirectory.Label}" Classes="setting-label" />
               <Grid ColumnDefinitions="*,Auto">
                 <TextBox Text="{Binding LiveSourceDirectory}"

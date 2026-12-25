@@ -84,6 +84,11 @@ public partial class GameProfileSettingsViewModel
     public bool IsGameClientListEmpty => GameClientRows.Count == 0;
 
     /// <summary>
+    /// Gets a value indicating whether no specific game client is currently selected.
+    /// </summary>
+    public bool IsNoGameClientSelected => !EnabledContent.Any(item => item.IsEnabled && item.ContentType == ContentType.GameClient);
+
+    /// <summary>
     /// Gets a value indicating whether a game installation can be chosen for this profile.
     /// </summary>
     public bool CanSelectGameInstallation => !IsStandaloneToolProfile;
@@ -202,6 +207,7 @@ public partial class GameProfileSettingsViewModel
         GameClientRows = new ObservableCollection<ProfileContentRow>(BuildRows(
             enabledById,
             item => item.ContentType == ContentType.GameClient && IsForGame(item, gameType)));
+        OnPropertyChanged(nameof(IsNoGameClientSelected));
 
         var filter = SelectedProfileContentFilter?.Group;
         var contentRows = BuildRows(
@@ -467,6 +473,27 @@ public partial class GameProfileSettingsViewModel
         {
             RebuildProfileContentRows();
         }
+    }
+
+    [RelayCommand]
+    private async Task SelectNoGameClientAsync()
+    {
+        var current = EnabledContent.FirstOrDefault(item => item.ContentType == ContentType.GameClient && item.IsEnabled);
+        if (current == null)
+        {
+            return;
+        }
+
+        if (IsLockedWhileRunning(current))
+        {
+            return;
+        }
+
+        current.IsEnabled = false;
+        EnabledContent.Remove(current);
+        ApplyPrimaryBranding();
+        RebuildProfileContentRows();
+        await Task.CompletedTask;
     }
 
     private bool IsLockedWhileRunning(ContentDisplayItem? item)

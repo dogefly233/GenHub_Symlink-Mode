@@ -68,7 +68,8 @@ public partial class GameProfileSettingsViewModel
                 _contentStorageService,
                 _genLauncherNormalizationService,
                 _dialogService,
-                _archivePayloadProcessor);
+                _archivePayloadProcessor,
+                configurationProvider: _configurationProvider);
 
             if (suggestedContentType.HasValue)
             {
@@ -1618,7 +1619,8 @@ public partial class GameProfileSettingsViewModel
                 _contentStorageService,
                 _genLauncherNormalizationService,
                 _dialogService,
-                _archivePayloadProcessor);
+                _archivePayloadProcessor,
+                configurationProvider: _configurationProvider);
             var window = new Views.AddLocalContentWindow
             {
                 DataContext = vm,
@@ -1682,7 +1684,8 @@ public partial class GameProfileSettingsViewModel
                 _contentStorageService,
                 _genLauncherNormalizationService,
                 _dialogService,
-                _archivePayloadProcessor);
+                _archivePayloadProcessor,
+                configurationProvider: _configurationProvider);
             await vm.LoadFromManifestAsync(contentItem);
 
             var window = new Views.AddLocalContentWindow

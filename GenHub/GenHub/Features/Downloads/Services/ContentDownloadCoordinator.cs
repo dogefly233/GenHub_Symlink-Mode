@@ -110,10 +110,7 @@ public sealed class ContentDownloadCoordinator(
     public static string GetDownloadKey(ContentSearchResult searchResult)
     {
         ArgumentNullException.ThrowIfNull(searchResult);
-
-        return !string.IsNullOrWhiteSpace(searchResult.Id)
-            ? $"{searchResult.ProviderName}::{searchResult.Id}"
-            : $"{searchResult.ProviderName}::{searchResult.Name}";
+        return DownloadMessageMatchHelper.GetDownloadKey(searchResult);
     }
 
     /// <inheritdoc />

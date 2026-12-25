@@ -74,7 +74,7 @@
                     </StackPanel>
 
                     <!-- Source mode -->
-                    <StackPanel Spacing="6">
+                    <StackPanel Spacing="6" IsVisible="{Binding ShowLiveDeveloperOptions}">
                         <TextBlock Text="{localization:Localize Profiles.AddLocalContent.SourceModeLabel}" Classes="label"/>
                         <RadioButton GroupName="LocalContentSourceMode"
                                      IsChecked="{Binding IsSnapshotSource, Mode=TwoWay}"
