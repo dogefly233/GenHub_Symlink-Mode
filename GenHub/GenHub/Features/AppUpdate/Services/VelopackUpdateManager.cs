@@ -142,14 +142,14 @@ public partial class VelopackUpdateManager : IVelopackUpdateManager, IDisposable
         _telemetryService = telemetryService;
 
         // Always initialize GithubSource for update checking with high-performance downloader
-        _githubSource = new GithubSource(AppConstants.GitHubRepositoryUrl, string.Empty, true, _fileDownloader);
+        _githubSource = new GithubSource(AppConstants.UpdateRepositoryUrl, string.Empty, true, _fileDownloader);
 
         try
         {
             // Try to initialize UpdateManager for downloading/applying updates
             // This will only work if app is installed, but that's OK - we check GitHub directly
             _updateManager = new UpdateManager(_githubSource);
-            _logger.LogInformation("Velopack UpdateManager initialized successfully for: {Repository}", AppConstants.GitHubRepositoryUrl);
+            _logger.LogInformation("Velopack UpdateManager initialized successfully for: {Repository}", AppConstants.UpdateRepositoryUrl);
         }
         catch (Exception ex)
         {
@@ -219,7 +219,7 @@ public partial class VelopackUpdateManager : IVelopackUpdateManager, IDisposable
             return null;
         }
 
-        _logger.LogInformation("Starting GitHub update check for repository: {Url}", AppConstants.GitHubRepositoryUrl);
+        _logger.LogInformation("Starting GitHub update check for repository: {Url}", AppConstants.UpdateRepositoryUrl);
 
         _telemetryService?.TrackEvent(TelemetryConstants.Events.AppUpdateChecked, new Dictionary<string, object?>
         {
@@ -232,11 +232,11 @@ public partial class VelopackUpdateManager : IVelopackUpdateManager, IDisposable
 
         try
         {
-            var uri = new Uri(AppConstants.GitHubRepositoryUrl);
+            var uri = new Uri(AppConstants.UpdateRepositoryUrl);
             var pathParts = uri.AbsolutePath.Trim('/').Split('/');
             if (pathParts.Length < 2)
             {
-                _logger.LogError("Invalid GitHub repository URL format: {Url}", AppConstants.GitHubRepositoryUrl);
+                _logger.LogError("Invalid GitHub repository URL format: {Url}", AppConstants.UpdateRepositoryUrl);
                 return null;
             }
 
@@ -621,8 +621,8 @@ public partial class VelopackUpdateManager : IVelopackUpdateManager, IDisposable
             }
 
             using var client = CreateConfiguredHttpClientWithToken(token);
-            var owner = AppConstants.GitHubRepositoryOwner;
-            var repo = AppConstants.GitHubRepositoryName;
+            var owner = AppConstants.UpdateRepositoryOwner;
+            var repo = AppConstants.UpdateRepositoryName;
 
             // Get open pull requests
             var prsUrl = string.Format(ApiConstants.GitHubApiPrsFormat, owner, repo);
@@ -701,8 +701,8 @@ public partial class VelopackUpdateManager : IVelopackUpdateManager, IDisposable
             }
 
             using var client = CreateConfiguredHttpClientWithToken(token);
-            var owner = AppConstants.GitHubRepositoryOwner;
-            var repo = AppConstants.GitHubRepositoryName;
+            var owner = AppConstants.UpdateRepositoryOwner;
+            var repo = AppConstants.UpdateRepositoryName;
             var branchesUrl = string.Format(ApiConstants.GitHubApiBranchesFormat, owner, repo);
 
             var response = await client.GetAsync(branchesUrl, cancellationToken);
@@ -776,8 +776,8 @@ public partial class VelopackUpdateManager : IVelopackUpdateManager, IDisposable
                 throw new InvalidOperationException("Failed to load GitHub access token");
             }
 
-            var owner = AppConstants.GitHubRepositoryOwner;
-            var repo = AppConstants.GitHubRepositoryName;
+            var owner = AppConstants.UpdateRepositoryOwner;
+            var repo = AppConstants.UpdateRepositoryName;
             var artifactId = artifactInfo.ArtifactId;
 
             // Download artifact
@@ -1077,8 +1077,8 @@ public partial class VelopackUpdateManager : IVelopackUpdateManager, IDisposable
 
             using var client = CreateConfiguredHttpClientWithToken(token);
 
-            var owner = AppConstants.GitHubRepositoryOwner;
-            var repo = AppConstants.GitHubRepositoryName;
+            var owner = AppConstants.UpdateRepositoryOwner;
+            var repo = AppConstants.UpdateRepositoryName;
             var prUrl = string.Format(ApiConstants.GitHubApiPrDetailFormat, owner, repo, prNumber);
 
             var prResponse = await SendWithRetryAsync(client, prUrl, cancellationToken);
@@ -1737,8 +1737,8 @@ public partial class VelopackUpdateManager : IVelopackUpdateManager, IDisposable
     {
         try
         {
-            var owner = AppConstants.GitHubRepositoryOwner;
-            var repo = AppConstants.GitHubRepositoryName;
+            var owner = AppConstants.UpdateRepositoryOwner;
+            var repo = AppConstants.UpdateRepositoryName;
 
             _logger.LogInformation("Searching for artifacts for PR #{PrNumber}", prNumber);
 
@@ -1916,8 +1916,8 @@ public partial class VelopackUpdateManager : IVelopackUpdateManager, IDisposable
                 return null;
 
             using var client = CreateConfiguredHttpClientWithToken(token);
-            var owner = AppConstants.GitHubRepositoryOwner;
-            var repo = AppConstants.GitHubRepositoryName;
+            var owner = AppConstants.UpdateRepositoryOwner;
+            var repo = AppConstants.UpdateRepositoryName;
 
             var runsUrl = !string.IsNullOrEmpty(branch)
                 ? string.Format(ApiConstants.GitHubApiWorkflowRunsFormat, owner, repo, branch)
@@ -2046,8 +2046,8 @@ public partial class VelopackUpdateManager : IVelopackUpdateManager, IDisposable
 
     private async Task<IReadOnlyList<ArtifactUpdateInfo>> FindArtifactsAsync(HttpClient client, string? branchName, int? prNumber, CancellationToken cancellationToken)
     {
-        var owner = AppConstants.GitHubRepositoryOwner;
-        var repo = AppConstants.GitHubRepositoryName;
+        var owner = AppConstants.UpdateRepositoryOwner;
+        var repo = AppConstants.UpdateRepositoryName;
 
         var runsUrl = !string.IsNullOrEmpty(branchName)
             ? string.Format(ApiConstants.GitHubApiWorkflowRunsFormat, owner, repo, branchName)

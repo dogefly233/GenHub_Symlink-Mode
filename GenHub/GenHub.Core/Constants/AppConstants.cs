@@ -115,6 +115,21 @@ public static class AppConstants
     public const string GitHubRepositoryName = "GenHub";
 
     /// <summary>
+    /// The GitHub repository owner used for application update checks and update notifications.
+    /// </summary>
+    public const string UpdateRepositoryOwner = "dogefly233";
+
+    /// <summary>
+    /// The GitHub repository name used for application update checks and update notifications.
+    /// </summary>
+    public const string UpdateRepositoryName = "GenHub_Symlink-Mode";
+
+    /// <summary>
+    /// The GitHub repository URL used for application update checks and update notifications.
+    /// </summary>
+    public const string UpdateRepositoryUrl = "https://github.com/" + UpdateRepositoryOwner + "/" + UpdateRepositoryName;
+
+    /// <summary>
     /// The default branch name for the GitHub repository.
     /// </summary>
     public const string GitHubDefaultBranch = "main";

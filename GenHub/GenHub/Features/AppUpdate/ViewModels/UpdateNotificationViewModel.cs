@@ -731,7 +731,7 @@ public partial class UpdateNotificationViewModel : ObservableObject, IDisposable
             {
                 IsUpdateAvailable = true;
                 LatestVersion = prVersionBase;
-                ReleaseNotesUrl = $"{AppConstants.GitHubRepositoryUrl}/pull/{prNumber}";
+                ReleaseNotesUrl = $"{AppConstants.UpdateRepositoryUrl}/pull/{prNumber}";
                 StatusMessage = FormatLocalizedString("Updates.Status.NewPrBuild", "New PR build available: {0}", artifact.DisplayVersion);
                 _logger.LogInformation("Subscribed to PR #{PrNumber}, new build available: {Version}", prNumber, artifact.DisplayVersion);
                 return;
@@ -757,7 +757,7 @@ public partial class UpdateNotificationViewModel : ObservableObject, IDisposable
             {
                 IsUpdateAvailable = true;
                 LatestVersion = branchVersionBase;
-                ReleaseNotesUrl = $"{AppConstants.GitHubRepositoryUrl}/tree/{branch}";
+                ReleaseNotesUrl = $"{AppConstants.UpdateRepositoryUrl}/tree/{branch}";
                 StatusMessage = FormatLocalizedString("Updates.Status.NewBranchBuild", "New {0} build available: {1}", branch, artifact.DisplayVersion);
                 _logger.LogInformation("Branch '{Branch}' has new build: {Version}", branch, LatestVersion);
                 return;
@@ -792,12 +792,12 @@ public partial class UpdateNotificationViewModel : ObservableObject, IDisposable
                 LatestVersion = selectedVersionBase;
                 if (!string.IsNullOrEmpty(SubscribedBranch))
                 {
-                    ReleaseNotesUrl = $"{AppConstants.GitHubRepositoryUrl}/tree/{SubscribedBranch}";
+                    ReleaseNotesUrl = $"{AppConstants.UpdateRepositoryUrl}/tree/{SubscribedBranch}";
                     StatusMessage = FormatLocalizedString("Updates.Status.NewBranchBuild", "New {0} build available: {1}", SubscribedBranch, value.DisplayVersion);
                 }
                 else if (value.PullRequestNumber.HasValue)
                 {
-                    ReleaseNotesUrl = $"{AppConstants.GitHubRepositoryUrl}/pull/{value.PullRequestNumber.Value}";
+                    ReleaseNotesUrl = $"{AppConstants.UpdateRepositoryUrl}/pull/{value.PullRequestNumber.Value}";
                     StatusMessage = FormatLocalizedString("Updates.Status.NewPrBuild", "New PR build available: {0}", value.DisplayVersion);
                 }
                 else
@@ -963,7 +963,7 @@ public partial class UpdateNotificationViewModel : ObservableObject, IDisposable
                 {
                     IsUpdateAvailable = true;
                     LatestVersion = version;
-                    ReleaseNotesUrl = AppConstants.GitHubRepositoryUrl + "/releases/tag/v" + LatestVersion;
+                    ReleaseNotesUrl = AppConstants.UpdateRepositoryUrl + "/releases/tag/v" + LatestVersion;
                     StatusMessage = FormatLocalizedString("Updates.Status.UpdateAvailable", "Update available: {0}", $"v{LatestVersion}");
                     _logger.LogInformation("Update available from UpdateManager: {Version}", LatestVersion);
                 }
@@ -980,7 +980,7 @@ public partial class UpdateNotificationViewModel : ObservableObject, IDisposable
                 {
                     IsUpdateAvailable = true;
                     LatestVersion = githubVersion ?? GameClientConstants.UnknownVersion;
-                    ReleaseNotesUrl = AppConstants.GitHubRepositoryUrl + "/releases/tag/v" + LatestVersion;
+                    ReleaseNotesUrl = AppConstants.UpdateRepositoryUrl + "/releases/tag/v" + LatestVersion;
                     StatusMessage = FormatLocalizedString("Updates.Status.UpdateAvailable", "Update available: {0}", $"v{LatestVersion}");
                     _logger.LogInformation("Update available from GitHub API: {Version}", LatestVersion);
                 }
@@ -1107,7 +1107,7 @@ public partial class UpdateNotificationViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var url = $"{AppConstants.GitHubRepositoryUrl}/pull/{prNumber}";
+        var url = $"{AppConstants.UpdateRepositoryUrl}/pull/{prNumber}";
         try
         {
             Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
