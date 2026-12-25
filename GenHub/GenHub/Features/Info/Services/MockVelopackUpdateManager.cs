@@ -24,7 +24,7 @@ public class MockVelopackUpdateManager(INotificationService? notificationService
     public bool HasUpdateAvailableFromGitHub => true;
 
     /// <inheritdoc/>
-    public string? LatestVersionFromGitHub => "0.0.5";
+    public string? LatestVersionFromGitHub => AppConstants.AppVersion.Split('+')[0].Split('-')[0];
 
     /// <inheritdoc/>
     public bool IsUpdatePendingRestart => false;

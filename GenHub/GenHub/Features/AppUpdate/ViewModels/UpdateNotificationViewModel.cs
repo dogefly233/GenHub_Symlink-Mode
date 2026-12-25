@@ -600,7 +600,10 @@ public partial class UpdateNotificationViewModel : ObservableObject, IDisposable
     /// </summary>
     [SuppressMessage("Minor Code Smell", "S2325:Methods and properties that don't access instance data should be static", Justification = "ViewModel property bound to UI elements")]
     [SuppressMessage("Major Code Smell", "S2325:Methods and properties that don't access instance data should be static", Justification = "ViewModel property bound to UI elements")]
-    public bool CanDownloadUpdate => (IsUpdateAvailable || SelectedVersion != null) && !IsInstalling && !IsChecking && !IsLoadingVersions;
+    public bool CanDownloadUpdate =>
+        (IsUpdateAvailable || SelectedVersion != null) &&
+        (_currentUpdateInfo != null || SelectedVersion != null || SubscribedPr?.LatestArtifact != null || !string.IsNullOrEmpty(SubscribedBranch)) &&
+        !IsInstalling && !IsChecking && !IsLoadingVersions;
 
     /// <summary>
     /// Gets a value indicating whether the check button should be enabled.
@@ -963,7 +966,7 @@ public partial class UpdateNotificationViewModel : ObservableObject, IDisposable
                 {
                     IsUpdateAvailable = true;
                     LatestVersion = version;
-                    ReleaseNotesUrl = AppConstants.UpdateRepositoryUrl + "/releases/tag/v" + LatestVersion;
+                    ReleaseNotesUrl = AppConstants.UpdateRepositoryUrl + "/releases/latest";
                     StatusMessage = FormatLocalizedString("Updates.Status.UpdateAvailable", "Update available: {0}", $"v{LatestVersion}");
                     _logger.LogInformation("Update available from UpdateManager: {Version}", LatestVersion);
                 }
@@ -980,7 +983,7 @@ public partial class UpdateNotificationViewModel : ObservableObject, IDisposable
                 {
                     IsUpdateAvailable = true;
                     LatestVersion = githubVersion ?? GameClientConstants.UnknownVersion;
-                    ReleaseNotesUrl = AppConstants.UpdateRepositoryUrl + "/releases/tag/v" + LatestVersion;
+                    ReleaseNotesUrl = AppConstants.UpdateRepositoryUrl + "/releases/latest";
                     StatusMessage = FormatLocalizedString("Updates.Status.UpdateAvailable", "Update available: {0}", $"v{LatestVersion}");
                     _logger.LogInformation("Update available from GitHub API: {Version}", LatestVersion);
                 }

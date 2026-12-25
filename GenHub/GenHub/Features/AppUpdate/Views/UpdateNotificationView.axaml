@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:GenHub.Features.AppUpdate.ViewModels;assembly=GenHub"
              xmlns:views="clr-namespace:GenHub.Features.AppUpdate.Views;assembly=GenHub"
@@ -324,7 +324,7 @@
                 <TextBlock Text="{Binding StatusMessage}" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0" TextAlignment="Center"/>
             </StackPanel>
 
-            <Button Classes="action-primary" Grid.Column="2" Command="{Binding InstallUpdateCommand}" IsEnabled="{Binding CanDownloadUpdate}">
+            <Button Classes="action-primary" Grid.Column="2" Command="{Binding InstallUpdateCommand}" IsEnabled="{Binding CanDownloadUpdate}" IsVisible="{Binding CanDownloadUpdate}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <PathIcon Data="M5,20H19V18H5M19,9H15V3H9V9H5L12,16L19,9Z" Width="16" Height="16"/>
                     <TextBlock Text="{Binding InstallButtonText}"/>

@@ -46,6 +46,34 @@ public class UpdateNotificationViewModelTests
     }
 
     /// <summary>
+    /// Verifies that a GitHub-only update is shown as a release link without offering an install action.
+    /// </summary>
+    /// <returns>A <see cref="Task"/> representing the asynchronous operation.</returns>
+    [Fact]
+    public async Task CheckForUpdatesCommand_WhenOnlyGitHubUpdateIsAvailable_DoesNotOfferInstallationAsync()
+    {
+        var mockVelopack = new Mock<IVelopackUpdateManager>();
+        mockVelopack.Setup(x => x.CheckForUpdatesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Velopack.UpdateInfo?)null);
+        mockVelopack.SetupGet(x => x.HasUpdateAvailableFromGitHub).Returns(true);
+        mockVelopack.SetupGet(x => x.LatestVersionFromGitHub).Returns("9.9.9");
+
+        var mockUserSettings = new Mock<IUserSettingsService>();
+        mockUserSettings.Setup(x => x.Get()).Returns(new UserSettings());
+
+        var vm = new UpdateNotificationViewModel(
+            mockVelopack.Object,
+            Mock.Of<ILogger<UpdateNotificationViewModel>>(),
+            mockUserSettings.Object);
+
+        await ((CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)vm.CheckForUpdatesCommand).ExecuteAsync(null);
+
+        Assert.True(vm.IsUpdateAvailable);
+        Assert.False(vm.CanDownloadUpdate);
+        Assert.Equal($"{AppConstants.UpdateRepositoryUrl}/releases/latest", vm.ReleaseNotesUrl);
+    }
+
+    /// <summary>
     /// Verifies that constructor initializes properly.
     /// </summary>
     [Fact]
