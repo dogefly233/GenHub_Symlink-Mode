@@ -253,7 +253,7 @@
 
                 <!-- Persistent GenLauncher Live mode toggle, shown on the GenLauncher source page. -->
                 <Border DockPanel.Dock="Top"
-                        IsVisible="{Binding ShowGenLauncherLiveModeOption}"
+                        IsVisible="{Binding IsGenLauncherSelected}"
                         Background="{DynamicResource SurfaceElevatedBrush}"
                         BorderBrush="{DynamicResource BorderBrush}"
                         BorderThickness="1"

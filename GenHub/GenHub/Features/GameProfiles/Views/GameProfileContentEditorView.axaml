@@ -3,7 +3,6 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:GenHub.Features.GameProfiles.ViewModels"
-             xmlns:views="clr-namespace:GenHub.Features.GameProfiles.Views"
              xmlns:conv="clr-namespace:GenHub.Infrastructure.Converters"
              xmlns:material="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:localization="clr-namespace:GenHub.Common.Markup;assembly=GenHub"
@@ -62,7 +61,7 @@
 
             <Border Classes="section-card"
                     Padding="16,12"
-                    IsVisible="{Binding ShowLiveSyncPanel}">
+                    IsVisible="{Binding HasLiveContent}">
                 <Grid ColumnDefinitions="Auto,*,Auto">
                     <material:MaterialIcon Grid.Column="0"
                                            Kind="Sync"
@@ -223,13 +222,7 @@
                                                         BorderThickness="1"
                                                         CornerRadius="4"
                                                         Padding="6,2"
-                                                        >
-                                                    <Border.IsVisible>
-                                                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                                            <Binding Path="Item.IsLive"/>
-                                                            <Binding Path="$parent[views:GameProfileContentEditorView].((vm:GameProfileSettingsViewModel)DataContext).ShowLiveDeveloperOptions"/>
-                                                        </MultiBinding>
-                                                    </Border.IsVisible>
+                                                        IsVisible="{Binding Item.IsLive}">
                                                     <TextBlock Text="{localization:Localize GameProfiles.Content.LiveBadge}"
                                                                FontSize="10"
                                                                Foreground="{DynamicResource SuccessBrush}"

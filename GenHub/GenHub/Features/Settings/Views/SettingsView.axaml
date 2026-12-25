@@ -134,6 +134,14 @@
                          Classes="setting-description" />
             </StackPanel>
 
+            <!-- Live developer options: visibility only; existing Live content keeps its LIVE badge and sync controls. -->
+            <StackPanel Spacing="8">
+              <CheckBox Content="{localization:Localize Settings.GameConfiguration.ShowLiveDeveloperOptions.Label}"
+                        IsChecked="{Binding ShowLiveDeveloperOptions}" />
+              <TextBlock Text="{localization:Localize Settings.GameConfiguration.ShowLiveDeveloperOptions.Description}"
+                         Classes="setting-description" Margin="24,0,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+
             <!-- Custom Game Installations -->
             <StackPanel Spacing="8">
               <TextBlock Text="{localization:Localize Settings.GameConfiguration.CustomInstallations.Label}" Classes="setting-label" />
@@ -240,16 +248,8 @@
                          Classes="setting-description" TextWrapping="Wrap" />
             </StackPanel>
 
-            <!-- Live developer options: visibility only; the underlying settings keep their state. -->
-            <StackPanel Spacing="8">
-              <CheckBox Content="{localization:Localize Settings.Downloads.ShowLiveDeveloperOptions.Label}"
-                        IsChecked="{Binding ShowLiveDeveloperOptions}" />
-              <TextBlock Text="{localization:Localize Settings.Downloads.ShowLiveDeveloperOptions.Description}"
-                         Classes="setting-description" Margin="24,0,0,0" TextWrapping="Wrap" />
-            </StackPanel>
-
             <!-- Live source directory -->
-            <StackPanel Spacing="8" IsVisible="{Binding ShowLiveDeveloperOptions}">
+            <StackPanel Spacing="8">
               <TextBlock Text="{localization:Localize Settings.Downloads.LiveSourceDirectory.Label}" Classes="setting-label" />
               <Grid ColumnDefinitions="*,Auto">
                 <TextBox Text="{Binding LiveSourceDirectory}"

@@ -1255,8 +1255,6 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
 
             await _userSettingsService.SaveAsync();
 
-            WeakReferenceMessenger.Default.Send(new LiveDeveloperOptionsVisibilityChangedMessage(ShowLiveDeveloperOptions));
-
             // Notify components of updated update settings
             WeakReferenceMessenger.Default.Send(new UpdateSettingsChangedMessage(
                 AutoCheckForUpdatesOnStartup,

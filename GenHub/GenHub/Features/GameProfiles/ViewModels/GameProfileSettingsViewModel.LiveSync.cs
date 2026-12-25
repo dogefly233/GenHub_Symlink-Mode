@@ -21,7 +21,6 @@ public partial class GameProfileSettingsViewModel
     /// Gets or sets a value indicating whether the profile contains live content.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowLiveSyncPanel))]
     private bool _hasLiveContent;
 
     /// <summary>
@@ -58,16 +57,6 @@ public partial class GameProfileSettingsViewModel
     /// Gets a value indicating whether the watcher controls can be used for the current profile.
     /// </summary>
     public bool CanControlLiveSync => HasLiveContent && IsLiveSyncAttached && _liveSyncService != null;
-
-    /// <summary>
-    /// Gets a value indicating whether Live developer options should be shown in the UI.
-    /// </summary>
-    public bool ShowLiveDeveloperOptions => _configurationProvider?.GetShowLiveDeveloperOptions() ?? false;
-
-    /// <summary>
-    /// Gets a value indicating whether the Live sync panel should be shown.
-    /// </summary>
-    public bool ShowLiveSyncPanel => HasLiveContent && ShowLiveDeveloperOptions;
 
     /// <summary>
     /// Refreshes the live synchronization panel from the current watcher state.
@@ -241,12 +230,6 @@ public partial class GameProfileSettingsViewModel
         return GetLiveSyncText(
             "GameProfiles.Content.LiveSync.Status.Watching",
             "Watching source folders");
-    }
-
-    private void RefreshLiveDeveloperOptionsVisibility()
-    {
-        OnPropertyChanged(nameof(ShowLiveDeveloperOptions));
-        OnPropertyChanged(nameof(ShowLiveSyncPanel));
     }
 
     private string GetLiveSyncText(string key, string fallback, params object?[] arguments)

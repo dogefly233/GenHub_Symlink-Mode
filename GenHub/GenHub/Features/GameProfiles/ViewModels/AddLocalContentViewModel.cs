@@ -95,6 +95,18 @@ public partial class AddLocalContentViewModel(
         configurationProvider?.GetShowLiveDeveloperOptions() ?? false;
 
     /// <summary>
+    /// Gets a value indicating whether the Live source-mode option should be shown.
+    /// Existing Live content always keeps its Live option; the setting only gates choosing Live for new content.
+    /// </summary>
+    public bool ShowLiveModeOption => ShowLiveDeveloperOptions || IsLiveSource;
+
+    /// <summary>
+    /// Gets a value indicating whether the Snapshot source-mode option should be shown.
+    /// Existing Live content cannot switch to Snapshot unless Live developer options are enabled.
+    /// </summary>
+    public bool ShowSnapshotModeOption => ShowLiveDeveloperOptions || !IsLiveSource;
+
+    /// <summary>
     /// Gets or sets a value indicating whether the dialog is in snapshot mode.
     /// </summary>
     public bool IsSnapshotSource
@@ -146,6 +158,8 @@ public partial class AddLocalContentViewModel(
     {
         OnPropertyChanged(nameof(AvailableContentTypes));
         OnPropertyChanged(nameof(IsSnapshotSource));
+        OnPropertyChanged(nameof(ShowLiveModeOption));
+        OnPropertyChanged(nameof(ShowSnapshotModeOption));
         if (value && !IsLiveContentType(SelectedContentType))
         {
             SelectedContentType = ContentType.Mod;

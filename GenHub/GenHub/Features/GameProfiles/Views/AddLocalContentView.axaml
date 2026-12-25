@@ -74,10 +74,11 @@
                     </StackPanel>
 
                     <!-- Source mode -->
-                    <StackPanel Spacing="6" IsVisible="{Binding ShowLiveDeveloperOptions}">
+                    <StackPanel Spacing="6">
                         <TextBlock Text="{localization:Localize Profiles.AddLocalContent.SourceModeLabel}" Classes="label"/>
                         <RadioButton GroupName="LocalContentSourceMode"
                                      IsChecked="{Binding IsSnapshotSource, Mode=TwoWay}"
+                                     IsVisible="{Binding ShowSnapshotModeOption}"
                                      Content="{localization:Localize Profiles.AddLocalContent.SnapshotModeLabel}"
                                      Foreground="{DynamicResource TextPrimary}"/>
                         <TextBlock Text="{localization:Localize Profiles.AddLocalContent.SnapshotModeDescription}"
@@ -87,6 +88,7 @@
                                    IsVisible="{Binding !IsLiveSource}"/>
                         <RadioButton GroupName="LocalContentSourceMode"
                                      IsChecked="{Binding IsLiveSource, Mode=TwoWay}"
+                                     IsVisible="{Binding ShowLiveModeOption}"
                                      Content="{localization:Localize Profiles.AddLocalContent.LiveModeLabel}"
                                      Foreground="{DynamicResource TextPrimary}"/>
                         <Border Background="{DynamicResource DetailsBackground}"
