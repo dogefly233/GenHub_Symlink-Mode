@@ -70,7 +70,7 @@ public sealed class ChangelogsViewModelTests : IDisposable
         };
 
         _gitHubApiClientMock
-            .Setup(g => g.GetReleasesAsync("community-outpost", "GenHub", It.IsAny<CancellationToken>()))
+            .Setup(g => g.GetReleasesAsync(AppConstants.UpdateRepositoryOwner, AppConstants.UpdateRepositoryName, It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleReleases);
 
         var vm = new ChangelogsViewModel(
@@ -109,7 +109,7 @@ public sealed class ChangelogsViewModelTests : IDisposable
         await File.WriteAllTextAsync(cacheFilePath, JsonSerializer.Serialize(cachedReleases));
 
         _gitHubApiClientMock
-            .Setup(g => g.GetReleasesAsync("community-outpost", "GenHub", It.IsAny<CancellationToken>()))
+            .Setup(g => g.GetReleasesAsync(AppConstants.UpdateRepositoryOwner, AppConstants.UpdateRepositoryName, It.IsAny<CancellationToken>()))
             .ThrowsAsync(new HttpRequestException("GitHub unreachable"));
 
         var vm = new ChangelogsViewModel(
@@ -135,7 +135,7 @@ public sealed class ChangelogsViewModelTests : IDisposable
     {
         _gitHubApiClientMock.Setup(g => g.IsRateLimited).Returns(true);
         _gitHubApiClientMock
-            .Setup(g => g.GetReleasesAsync("community-outpost", "GenHub", It.IsAny<CancellationToken>()))
+            .Setup(g => g.GetReleasesAsync(AppConstants.UpdateRepositoryOwner, AppConstants.UpdateRepositoryName, It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
 
         var vm = new ChangelogsViewModel(

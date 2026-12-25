@@ -16,6 +16,7 @@
 
 - **工作区目录即时刷新**：配置启动成功或工作区准备完成后，配置首页的“工作区目录”按钮立即生效，无需重启；通过单配置就地更新，不触发全量扫描。
 - **应用更新来源调整**：应用更新检查、更新通知和更新说明链接改为本 fork `dogefly233/GenHub_Symlink-Mode`。
+- **软件内更新日志接入本 fork**：“更新日志”页面改为读取本 fork 的 GitHub Releases，并使用独立的缓存文件，避免继续展示上游仓库的日志缓存。
 
 ### 修复
 
@@ -24,8 +25,8 @@
 
 ### 兼容性与已知限制
 
-- 本版本仍只提供 Windows x64 自包含便携压缩包，未提供安装器或 Velopack 自动更新资产；升级时请手动替换程序文件。
-- 应用内更新检查已指向本 fork；自动安装更新仍取决于发布资产是否包含兼容的 Velopack 文件。
+- 自动更新适用于通过 `GenHub-win-Setup.exe` 安装的版本；便携压缩包版本仍需手动更新。
+- 本 fork 的 v0.0.2 及更早版本未发布 Velopack 更新资产，升级到 v0.0.3 需先手动运行安装器或替换便携包；从 v0.0.3 起发布的后续版本可使用应用内更新。
 - 地图编辑器功能要求所选可执行文件位于当前工作区或游戏目录中。
 - Live 模式仍需要 Windows 符号链接权限。
 
@@ -37,9 +38,10 @@
 
 ### 发布包
 
+- `GenHub-win-Setup.exe`：Velopack Windows 安装器，支持应用内自动更新
+- `GenHub-0.0.3-full.nupkg`、`releases.win.json`、`RELEASES`：Velopack 自动更新包及更新源清单
 - `GenHub-0.0.3-win-x64.zip`：Windows x64 自包含便携版，解压后运行 `GenHub.Windows.exe`
 - `GenHub-0.0.3-win-x64.sha256`：对应的 SHA-256 校验文件
-- SHA-256：`CC5B9E42BFE89F0A28808AD65C8F06E4172D22D591B6F6E70DCF3745DF583EB8`
 
 ### 许可
 

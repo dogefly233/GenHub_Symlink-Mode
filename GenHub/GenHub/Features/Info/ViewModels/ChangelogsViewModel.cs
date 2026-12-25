@@ -30,9 +30,6 @@ public partial class ChangelogsViewModel(
     IConfigurationProviderService? configurationProvider = null,
     ILocalizationService? localizationService = null) : ObservableObject
 {
-    private const string RepositoryOwner = "community-outpost";
-    private const string RepositoryName = "GenHub";
-
     [ObservableProperty]
     private bool _isLoading;
 
@@ -70,7 +67,10 @@ public partial class ChangelogsViewModel(
             IsUsingCachedData = false;
             ErrorMessage = string.Empty;
 
-            var releases = await gitHubApiClient.GetReleasesAsync(RepositoryOwner, RepositoryName, cancellationToken);
+            var releases = await gitHubApiClient.GetReleasesAsync(
+                AppConstants.UpdateRepositoryOwner,
+                AppConstants.UpdateRepositoryName,
+                cancellationToken);
             var releaseList = releases?.ToList();
 
             if (releaseList is { Count: > 0 })

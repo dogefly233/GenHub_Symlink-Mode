@@ -118,7 +118,7 @@ public static class InfoConstants
     /// <summary>
     /// File name for the cached GitHub changelogs.
     /// </summary>
-    public const string ChangelogsCacheFileName = "changelogs-cache.json";
+    public const string ChangelogsCacheFileName = "changelogs-fork-cache.json";
 
     /// <summary>
     /// Action identifier to navigate to the Downloads tab.
