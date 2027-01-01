@@ -33,6 +33,7 @@ using GenHub.Features.Content.Services;
 using GenHub.Features.Content.Services.Catalog;
 using GenHub.Features.Content.Services.ContentDiscoverers;
 using GenHub.Features.Content.Services.GeneralsOnline;
+using GenHub.Features.Content.Services.GenLauncher;
 using GenHub.Features.Content.Services.Reconciliation;
 using GenHub.Features.Content.Services.SteamWorkshop;
 using GenHub.Features.Content.ViewModels.Catalog;
@@ -175,6 +176,15 @@ public sealed partial class DownloadsBrowserViewModel(
 
     private readonly IUserSettingsService? _userSettingsService =
         userSettingsService ?? serviceProvider.GetService<IUserSettingsService>();
+
+    private readonly GenLauncherProvider? _genLauncherProvider =
+        serviceProvider.GetService<GenLauncherProvider>();
+
+    private readonly ILocalContentService? _localContentService =
+        serviceProvider.GetService<ILocalContentService>();
+
+    private readonly IConfigurationProviderService? _configurationProvider =
+        serviceProvider.GetService<IConfigurationProviderService>();
 
     // GenericCatalogDiscoverer instances mapped by publisher ID for subscriber feeds.
     private readonly Dictionary<string, GenericCatalogDiscoverer> _subscribedDiscoverers =
@@ -4455,6 +4465,11 @@ public sealed partial class DownloadsBrowserViewModel(
                 return item.AreBundleComponentsReadyForProfile;
             }
 
+            if (ShouldDownloadCardAsLive(item))
+            {
+                return await DownloadLiveContentCardAsync(item, effectiveToken);
+            }
+
             logger.LogInformation("Starting download for content: {Name} ({Provider})", item.Name, item.ProviderName);
 
             // Use the ContentOrchestrator to properly acquire content
@@ -4510,6 +4525,195 @@ public sealed partial class DownloadsBrowserViewModel(
             if (item.IsDownloaded)
             {
                 item.ClearInactiveDownloadStatus();
+            }
+        }
+    }
+
+    private bool IsLiveExportType(ContentType contentType) =>
+        contentType is ContentType.Mod or ContentType.Patch or ContentType.Addon;
+
+    private bool ShouldDownloadCardAsLive(ContentGridItemViewModel item) =>
+        IsLiveModeEnabled &&
+        IsLiveDeveloperOptionsVisible &&
+        _genLauncherProvider != null &&
+        _localContentService != null &&
+        _configurationProvider != null &&
+        !string.IsNullOrWhiteSpace(_configurationProvider.GetLiveSourceDirectory()) &&
+        string.Equals(item.ProviderName, PublisherTypeConstants.GenLauncher, StringComparison.OrdinalIgnoreCase) &&
+        IsLiveExportType(item.SearchResult.ContentType);
+
+    private string? CreateLiveSourceTargetDirectory(string contentName)
+    {
+        var root = _configurationProvider?.GetLiveSourceDirectory();
+        if (string.IsNullOrWhiteSpace(root))
+        {
+            return null;
+        }
+
+        var parent = Path.GetFullPath(root);
+        Directory.CreateDirectory(parent);
+        var baseName = string.IsNullOrWhiteSpace(contentName) ? "LiveSource" : contentName.Trim();
+        var invalid = Path.GetInvalidFileNameChars();
+        baseName = new string(baseName.Select(character => invalid.Contains(character) ? '_' : character).ToArray());
+        baseName = baseName.Trim().TrimEnd('.');
+        if (string.IsNullOrWhiteSpace(baseName))
+        {
+            baseName = "LiveSource";
+        }
+
+        var candidate = Path.Combine(parent, baseName);
+        var suffix = 2;
+        while (Directory.Exists(candidate) || File.Exists(candidate))
+        {
+            candidate = Path.Combine(parent, $"{baseName}-{suffix}");
+            suffix++;
+        }
+
+        Directory.CreateDirectory(candidate);
+        return candidate;
+    }
+
+    private async Task<bool> DownloadLiveContentCardAsync(ContentGridItemViewModel item, CancellationToken cancellationToken)
+    {
+        var title = _localizationService?.GetString("Downloads.ContentDetail.DownloadLiveSourceFailedTitle")
+            ?? "Could not download Live source";
+        var failedMessage = _localizationService?.GetString("Downloads.ContentDetail.DownloadLiveSourceFailedMessage")
+            ?? "Could not download GenLauncher content.";
+        string? targetDirectory = null;
+        string? taskKey = null;
+        CancellationTokenSource? taskCts = null;
+        var taskStarted = false;
+        var registered = false;
+        try
+        {
+            var resolved = await _genLauncherProvider!.ResolveLiveContentAsync(item.SearchResult, cancellationToken);
+            if (!resolved.Success || resolved.Data == null)
+            {
+                notificationService.ShowError(title, resolved.FirstError ?? failedMessage);
+                return false;
+            }
+
+            var manifest = resolved.Data;
+            if (!IsLiveExportType(manifest.ContentType))
+            {
+                var unsupportedMessage = _localizationService?.GetString("Downloads.ContentDetail.ExportLiveSourceUnsupported")
+                    ?? "Only Mod, Patch, and Addon can be exported as Live sources.";
+                notificationService.ShowError(title, unsupportedMessage);
+                return false;
+            }
+
+            targetDirectory = CreateLiveSourceTargetDirectory(manifest.Name);
+            if (string.IsNullOrWhiteSpace(targetDirectory))
+            {
+                notificationService.ShowError(title, failedMessage);
+                return false;
+            }
+
+            taskKey = $"live::{manifest.Id.Value}";
+            taskCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            taskStarted = _downloadCoordinator?.TryRegisterExternalDownload(taskKey, taskCts.Cancel) ?? false;
+            if (taskStarted)
+            {
+                WeakReferenceMessenger.Default.Send(new ContentDownloadStartedMessage(
+                    taskKey,
+                    manifest.Id.Value,
+                    PublisherTypeConstants.GenLauncher,
+                    manifest.Name));
+            }
+
+            var progress = new Progress<ContentAcquisitionProgress>(value =>
+            {
+                var status = value.FormatProgressStatus();
+                if (taskStarted && taskKey != null)
+                {
+                    WeakReferenceMessenger.Default.Send(new ContentDownloadProgressMessage(
+                        taskKey,
+                        manifest.Id.Value,
+                        PublisherTypeConstants.GenLauncher,
+                        manifest.Name,
+                        Math.Clamp(value.ProgressPercentage, 0, 100),
+                        status));
+                }
+
+                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                {
+                    if (!item.IsDownloading)
+                    {
+                        return;
+                    }
+
+                    var percent = (int)Math.Round(value.ProgressPercentage);
+                    if (percent >= item.DownloadProgress)
+                    {
+                        item.DownloadProgress = percent;
+                    }
+
+                    item.DownloadStatus = status;
+                });
+            });
+
+            var prepared = await _genLauncherProvider.PrepareLiveContentAsync(
+                manifest,
+                targetDirectory,
+                progress,
+                taskCts.Token);
+            if (!prepared.Success)
+            {
+                notificationService.ShowError(title, prepared.FirstError ?? failedMessage);
+                return false;
+            }
+
+            var registeredLive = await _localContentService!.RegisterLiveSourceAsync(
+                targetDirectory,
+                manifest.Name,
+                manifest.ContentType,
+                manifest.TargetGame,
+                new LocalContentOptions
+                {
+                    SourceMode = ContentSourceMode.Live,
+                    NormalizeInactiveArchives = false,
+                },
+                taskCts.Token);
+            if (!registeredLive.Success)
+            {
+                notificationService.ShowError(title, registeredLive.FirstError ?? failedMessage);
+                return false;
+            }
+
+            registered = true;
+            item.DownloadProgress = 100;
+            item.DownloadStatus = string.Empty;
+            var successTitle = _localizationService?.GetString("Downloads.ContentDetail.ExportLiveSourceSuccessTitle") ?? "Live source created";
+            var successMessage = _localizationService?.GetString("Downloads.ContentDetail.ExportLiveSourceSuccessMessage", targetDirectory)
+                ?? $"Live source created at '{targetDirectory}'.";
+            notificationService.ShowSuccess(successTitle, successMessage);
+            InvalidateDownloadedLibraryCache();
+            _ = RefreshDownloadedContentCountAsync();
+            return true;
+        }
+        finally
+        {
+            if (taskStarted && taskKey != null)
+            {
+                WeakReferenceMessenger.Default.Send(new ContentDownloadCompletedMessage(
+                    taskKey,
+                    null,
+                    PublisherTypeConstants.GenLauncher,
+                    null,
+                    registered));
+            }
+
+            taskCts?.Dispose();
+            if (!registered && !string.IsNullOrWhiteSpace(targetDirectory) && Directory.Exists(targetDirectory))
+            {
+                try
+                {
+                    Directory.Delete(targetDirectory, recursive: true);
+                }
+                catch (Exception cleanupException) when (cleanupException is IOException or UnauthorizedAccessException)
+                {
+                    logger.LogWarning(cleanupException, "Could not remove incomplete Live source folder {Directory}", targetDirectory);
+                }
             }
         }
     }

@@ -157,11 +157,7 @@ public partial class ContentDetailViewModel
         var title = GetLocalizedString("Downloads.ContentDetail.ExportLiveSourceFailedTitle", "Could not create Live source");
         try
         {
-            var manifestId = SelectedDownloadableItem?.DownloadedManifestId;
-            if (string.IsNullOrWhiteSpace(manifestId))
-            {
-                manifestId = await contentStateService.GetLocalManifestIdAsync(searchResult, _cts.Token);
-            }
+            var manifestId = await ResolveDownloadedManifestIdForRowAsync(SelectedDownloadableItem);
 
             if (string.IsNullOrWhiteSpace(manifestId))
             {
@@ -530,11 +526,7 @@ public partial class ContentDetailViewModel
             ContentManifest? manifest = null;
             if (wasDownloaded)
             {
-                var manifestId = SelectedDownloadableItem?.DownloadedManifestId;
-                if (string.IsNullOrWhiteSpace(manifestId))
-                {
-                    manifestId = await contentStateService.GetLocalManifestIdAsync(searchResult, _cts.Token);
-                }
+                var manifestId = await ResolveDownloadedManifestIdForRowAsync(SelectedDownloadableItem);
 
                 if (string.IsNullOrWhiteSpace(manifestId))
                 {

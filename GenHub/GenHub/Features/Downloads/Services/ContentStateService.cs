@@ -2775,7 +2775,11 @@ public sealed partial class ContentStateService(
             return null;
         }
 
-        var manifests = allManifestsResult.Data.ToList();
+        // Live registrations are not downloaded snapshots. They must not make a catalog
+        // card look downloaded or supply a manifest for snapshot-only actions.
+        var manifests = allManifestsResult.Data
+            .Where(manifest => manifest.SourceMode != ContentSourceMode.Live)
+            .ToList();
 
         if (IsFileRow(item))
         {
@@ -2841,6 +2845,11 @@ public sealed partial class ContentStateService(
         var candidateManifests = new List<ContentManifest>();
         foreach (var manifest in allManifestsResult.Data)
         {
+            if (manifest.SourceMode == ContentSourceMode.Live)
+            {
+                continue;
+            }
+
             var manifestSegments = manifest.Id.Value.Split('.');
             if (manifestSegments.Length != 5)
             {

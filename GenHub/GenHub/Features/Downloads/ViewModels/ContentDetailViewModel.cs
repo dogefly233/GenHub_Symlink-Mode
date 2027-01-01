@@ -5168,7 +5168,10 @@ public partial class ContentDetailViewModel(
         {
             SelectedDownloadableItem.ContentType = value;
             OnPropertyChanged(nameof(ContentType));
-            if (!_suppressContentTypePersist && SelectedDownloadableItem.IsDownloaded && !string.IsNullOrEmpty(SelectedDownloadableItem.DownloadedManifestId))
+            if (!_suppressContentTypePersist &&
+                SelectedDownloadableItem.IsDownloaded &&
+                !string.IsNullOrEmpty(SelectedDownloadableItem.DownloadedManifestId) &&
+                ManifestIdValidator.IsValid(SelectedDownloadableItem.DownloadedManifestId, out _))
             {
                 QueueContentTypePersist(value, SelectedDownloadableItem.DownloadedManifestId);
             }
@@ -7392,6 +7395,47 @@ public partial class ContentDetailViewModel(
     }
 
     /// <summary>
+    /// Resolves a valid on-disk manifest ID for a selected release/addon row. Variant rows can
+    /// carry a publisher content ID in <see cref="IDownloadableRowViewModel.DownloadedManifestId"/>
+    /// until the state service resolves the real stored manifest, so never pass that value to
+    /// <see cref="ManifestId.Create(string)"/> without validation.
+    /// </summary>
+    /// <param name="row">The selected downloadable row, if any.</param>
+    /// <returns>A valid manifest ID, or null when the content is not stored as a snapshot.</returns>
+    private async Task<string?> ResolveDownloadedManifestIdForRowAsync(IDownloadableRowViewModel? row)
+    {
+        var candidate = row?.DownloadedManifestId;
+        if (!string.IsNullOrWhiteSpace(candidate) && ManifestIdValidator.IsValid(candidate, out _))
+        {
+            return candidate;
+        }
+
+        if (row is DownloadableItemViewModel { File: { } file })
+        {
+            var rowSearchResult = CreateFileSearchResult(file, row.ContentType);
+            var rowManifestId = await contentStateService.GetLocalManifestIdAsync(rowSearchResult, _cts.Token);
+            if (!string.IsNullOrWhiteSpace(rowManifestId) && ManifestIdValidator.IsValid(rowManifestId, out _))
+            {
+                row.DownloadedManifestId = rowManifestId;
+                return rowManifestId;
+            }
+        }
+
+        var resolved = await ResolveDownloadedManifestIdAsync();
+        if (!string.IsNullOrWhiteSpace(resolved) && ManifestIdValidator.IsValid(resolved, out _))
+        {
+            if (row != null)
+            {
+                row.DownloadedManifestId = resolved;
+            }
+
+            return resolved;
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// Command to add the downloaded content or selected target row to a game profile.
     /// </summary>
     [RelayCommand]
@@ -7419,7 +7463,8 @@ public partial class ContentDetailViewModel(
 
         if (SelectedDownloadableItem != null)
         {
-            if (!SelectedDownloadableItem.IsDownloaded || string.IsNullOrWhiteSpace(SelectedDownloadableItem.DownloadedManifestId))
+            var selectedManifestId = await ResolveDownloadedManifestIdForRowAsync(SelectedDownloadableItem);
+            if (!SelectedDownloadableItem.IsDownloaded || string.IsNullOrWhiteSpace(selectedManifestId))
             {
                 logger.LogWarning("Cannot add to profile: selected downloadable item not downloaded yet");
                 notificationService.ShowWarning(
@@ -7430,12 +7475,12 @@ public partial class ContentDetailViewModel(
 
             if (SelectedDownloadableItem.File != null)
             {
-                await AddFileToProfileAsync(SelectedDownloadableItem.File, SelectedDownloadableItem.DownloadedManifestId);
+                await AddFileToProfileAsync(SelectedDownloadableItem.File, selectedManifestId);
             }
             else
             {
                 await ShowProfileSelectionDialogAsync(
-                    SelectedDownloadableItem.DownloadedManifestId,
+                    selectedManifestId,
                     SelectedDownloadableItem.Name,
                     searchResult.TargetGame);
             }
@@ -7512,11 +7557,7 @@ public partial class ContentDetailViewModel(
             return;
         }
 
-        var manifestId = SelectedDownloadableItem?.DownloadedManifestId;
-        if (string.IsNullOrWhiteSpace(manifestId))
-        {
-            manifestId = await ResolveDownloadedManifestIdAsync();
-        }
+        var manifestId = await ResolveDownloadedManifestIdForRowAsync(SelectedDownloadableItem);
 
         if (string.IsNullOrWhiteSpace(manifestId) || !ManifestIdValidator.IsValid(manifestId, out _))
         {

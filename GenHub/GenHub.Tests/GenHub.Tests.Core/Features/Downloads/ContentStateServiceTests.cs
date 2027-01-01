@@ -55,6 +55,44 @@ public class ContentStateServiceTests
     }
 
     /// <summary>
+    /// A registered Live source must not make its matching catalog card look like a downloaded snapshot.
+    /// </summary>
+    /// <returns>A completed task.</returns>
+    [Fact]
+    public async Task GetStateAsync_WithLiveSourceMatch_RemainsNotDownloadedAsync()
+    {
+        var item = new ContentSearchResult
+        {
+            Id = "genlauncher-zerohour-addon-live-example",
+            Name = "Live Example",
+            ProviderName = PublisherTypeConstants.GenLauncher,
+            ContentType = ContentType.Addon,
+            TargetGame = GameType.ZeroHour,
+            Version = "1.0",
+        };
+        var liveManifest = new ContentManifest
+        {
+            Id = ManifestId.Create("1.0.local.addon.liveexample"),
+            Name = item.Name,
+            ContentType = ContentType.Addon,
+            TargetGame = GameType.ZeroHour,
+            SourceMode = ContentSourceMode.Live,
+            OriginalProviderName = item.ProviderName,
+            OriginalContentId = item.Id,
+        };
+        var pool = new Mock<IContentManifestPool>();
+        pool.Setup(p => p.GetAllManifestsAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<System.Collections.Generic.IEnumerable<ContentManifest>>.CreateSuccess([liveManifest]));
+        pool.Setup(p => p.IsManifestAcquiredAsync(It.IsAny<ManifestId>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<bool>.CreateSuccess(false));
+
+        var service = new ContentStateService(pool.Object, NullLogger<ContentStateService>.Instance);
+
+        Assert.Equal(ContentState.NotDownloaded, await service.GetStateAsync(item));
+        Assert.Null(await service.GetLocalManifestIdAsync(item));
+    }
+
+    /// <summary>
     /// Verifies that a manifest remembers its source card and remains visible after a restart.
     /// </summary>
     /// <returns>A task representing the test.</returns>
