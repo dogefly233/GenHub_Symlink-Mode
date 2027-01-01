@@ -1791,28 +1791,28 @@
     <value>CAS 存储：</value>
   </data>
   <data name="Settings.DangerZone.CleanCasPool" xml:space="preserve">
-    <value>清理 CAS 池</value>
+    <value>清理 CAS 存储池</value>
   </data>
   <data name="Settings.DangerZone.CleanManifests" xml:space="preserve">
-    <value>清洁清单</value>
+    <value>清理内容清单</value>
   </data>
   <data name="Settings.DangerZone.CleanWorkspaces" xml:space="preserve">
-    <value>干净的工作空间</value>
+    <value>清理工作区</value>
   </data>
   <data name="Settings.DangerZone.CleanupActions" xml:space="preserve">
-    <value>清理行动：</value>
+    <value>清理操作：</value>
   </data>
   <data name="Settings.DangerZone.CurrentDataUsage" xml:space="preserve">
     <value>当前数据使用情况：</value>
   </data>
   <data name="Settings.DangerZone.DeleteAllData" xml:space="preserve">
-    <value>删除所有应用程序数据</value>
+    <value>删除所有应用数据</value>
   </data>
   <data name="Settings.DangerZone.DeleteAllData.CasCleanupFailed" xml:space="preserve">
     <value>CAS 清理失败</value>
   </data>
   <data name="Settings.DangerZone.DeleteAllData.CasCleanupSkipped" xml:space="preserve">
-    <value>CAS 清理已被跳过（已在进行中）</value>
+    <value>已跳过 CAS 清理（清理正在进行中）</value>
   </data>
   <data name="Settings.DangerZone.DeleteAllData.SuccessMessage" xml:space="preserve">
     <value>配置、工作区、清单、用户数据和未引用的 CAS 对象已被删除。</value>
@@ -1851,13 +1851,13 @@
     <value>清理所有临时游戏工作区</value>
   </data>
   <data name="Settings.DangerZone.DestructiveActions" xml:space="preserve">
-    <value>破坏性行为：</value>
+    <value>危险操作：</value>
   </data>
   <data name="Settings.DangerZone.Manifests" xml:space="preserve">
     <value>清单：</value>
   </data>
   <data name="Settings.DangerZone.Profiles" xml:space="preserve">
-    <value>简介：</value>
+    <value>配置：</value>
   </data>
   <data name="Settings.DangerZone.ResetAll" xml:space="preserve">
     <value>重置所有 GenHub 数据</value>
@@ -1869,31 +1869,31 @@
     <value>卸载 GenHub（保留数据）</value>
   </data>
   <data name="Settings.DangerZone.UninstallGenHub.ToolTip" xml:space="preserve">
-    <value>卸载不删除数据仅卸载GenHub</value>
+    <value>仅卸载 GenHub，不删除数据</value>
   </data>
   <data name="Settings.DangerZone.Workspaces" xml:space="preserve">
-    <value>工作空间：</value>
+    <value>工作区：</value>
   </data>
   <data name="Settings.DataDirectories.AppFolders.Description" xml:space="preserve">
-    <value>快速访问应用程序数据、配置和清单以进行故障排除或手动管理。</value>
+    <value>快速访问应用数据、配置和内容清单，便于排查问题或手动管理。</value>
   </data>
   <data name="Settings.DataDirectories.AppFolders.Label" xml:space="preserve">
-    <value>应用程序数据文件夹</value>
+    <value>应用数据文件夹</value>
   </data>
   <data name="Settings.DataDirectories.OpenAppData" xml:space="preserve">
-    <value>打开应用程序数据</value>
+    <value>打开应用数据目录</value>
   </data>
   <data name="Settings.DataDirectories.OpenCasPool" xml:space="preserve">
-    <value>开放 CAS 池</value>
+    <value>打开 CAS 存储池</value>
   </data>
   <data name="Settings.DataDirectories.OpenManifests" xml:space="preserve">
-    <value>打开舱单</value>
+    <value>打开内容清单目录</value>
   </data>
   <data name="Settings.DataDirectories.OpenProfiles" xml:space="preserve">
-    <value>公开资料</value>
+    <value>打开配置目录</value>
   </data>
   <data name="Settings.DataDirectories.OpenWorkspaces" xml:space="preserve">
-    <value>开放工作空间</value>
+    <value>打开工作区目录</value>
   </data>
   <data name="Settings.DataDirectories.SettingsFilePath.Description" xml:space="preserve">
     <value>指定设置文件的自定义位置。留空以供自动检测。</value>
@@ -2147,7 +2147,7 @@
     <value>将缓存的 mod 文件、游戏内容和工作区移动到新驱动器，以最大限度地利用当前驱动器上的可用空间。</value>
   </data>
   <data name="Settings.MigrateInstallation.RelocateCas.Label" xml:space="preserve">
-    <value>同时将 CAS 存储池和游戏工作空间重新定位到目标目录</value>
+    <value>同时将 CAS 存储池和游戏工作区重新定位到目标目录</value>
   </data>
   <data name="Settings.MigrateInstallation.TargetPath.Description" xml:space="preserve">
     <value>在您的首选驱动器上选择一个空文件夹或新文件夹。</value>
@@ -2177,7 +2177,7 @@
     <value>设置文件路径</value>
   </data>
   <data name="Settings.Path.WorkspacePath" xml:space="preserve">
-    <value>工作空间路径</value>
+    <value>工作区路径</value>
   </data>
   <data name="Settings.Performance.MemoryUsage.Description" xml:space="preserve">
     <value>监控应用程序内存消耗</value>
@@ -3173,7 +3173,7 @@
     <value>交互式预览</value>
   </data>
   <data name="Info.Demo.Workspace.Title" xml:space="preserve">
-    <value>工作空间模拟器</value>
+    <value>工作区模拟器</value>
   </data>
   <data name="Info.Demo.Workspace.Subtitle" xml:space="preserve">
     <value>通过符号链接可视化虚拟文件系统构建。</value>
@@ -3914,7 +3914,7 @@
     <value>了解启动和享受命令与征服的绝对基础知识。</value>
   </data>
   <data name="Info.Section.game-profiles.Title" xml:space="preserve">
-    <value>游戏简介</value>
+    <value>游戏配置</value>
   </data>
   <data name="Info.Section.game-profiles.Description" xml:space="preserve">
     <value>GenHub 的核心：管理独立的安装、模组、补丁和配置。</value>
@@ -3992,7 +3992,7 @@
     <value>扫描您的计算机以检测已安装的 Generals 和 Zero Hour 版本。</value>
   </data>
   <data name="Info.Section.workspaces.Title" xml:space="preserve">
-    <value>工作空间技术</value>
+    <value>工作区技术</value>
   </data>
   <data name="Info.Section.workspaces.Description" xml:space="preserve">
     <value>GenHub 如何使用高级文件系统虚拟化保持游戏目录干净。</value>
@@ -4193,7 +4193,7 @@
     <value>消息来源</value>
   </data>
   <data name="Info.WorkspaceDemo.Workspace" xml:space="preserve">
-    <value>工作空间</value>
+    <value>工作区</value>
   </data>
   <data name="Info.WorkspaceDemo.Description" xml:space="preserve">
     <value>此过程使用几乎零磁盘空间在几毫秒内创建完整的“虚拟”游戏安装。</value>
@@ -4607,7 +4607,7 @@
     <value>主题颜色</value>
   </data>
   <data name="Profiles.Settings.WorkspaceStrategy" xml:space="preserve">
-    <value>工作空间策略</value>
+    <value>工作区策略</value>
   </data>
   <data name="Profiles.Wizard.SelectComponentsSubtitle" xml:space="preserve">
     <value>选择您要配置的组件。</value>
@@ -4832,7 +4832,7 @@
     <value>设置</value>
   </data>
   <data name="Tools.ReplayManager.Action.Profile" xml:space="preserve">
-    <value>公司简介</value>
+    <value>配置</value>
   </data>
   <data name="Tools.ReplayManager.Action.SelectProfile" xml:space="preserve">
     <value>选择要运行的配置...</value>
@@ -5315,10 +5315,10 @@
     <value>重播管理器</value>
   </data>
   <data name="Tools.GenHotkeys.AddToGameProfile" xml:space="preserve">
-    <value>添加到游戏资料</value>
+    <value>添加到游戏配置</value>
   </data>
   <data name="Tools.GenHotkeys.AddToGameProfileEllipsis" xml:space="preserve">
-    <value>添加到游戏资料...</value>
+    <value>添加到游戏配置...</value>
   </data>
   <data name="Tools.GenHotkeys.AddToGameProfileTooltip" xml:space="preserve">
     <value>将此热键插件添加到游戏配置中</value>
@@ -5417,7 +5417,7 @@
     <value>预设</value>
   </data>
   <data name="Tools.GenHotkeys.ProfileLabel" xml:space="preserve">
-    <value>简介：</value>
+    <value>配置：</value>
   </data>
   <data name="Tools.GenHotkeys.ProfileNameWatermark" xml:space="preserve">
     <value>配置名称...</value>
@@ -6002,7 +6002,7 @@ GenHub 将自定义命令行参数直接传递给游戏。例如，使用“-qui
 
 1. **安全：** Mod 文件永远不会覆盖您原来的游戏安装。如果模组引起问题，您的基础游戏将完全保持不变。
 2. **多种配置：** 为原版绝命时刻、红色崛起、ShockWave 或自定义平衡补丁保留单独的配置，并立即在它们之间切换。
-3. **速度：** 使用文件链接在几毫秒内构建工作空间，在驱动器上几乎需要零额外存储空间。</value>
+3. **速度：** 使用文件链接在几毫秒内构建工作区，在驱动器上几乎需要零额外存储空间。</value>
   </data>
   <data name="Info.Card.game-profiles.sandbox.Title" xml:space="preserve">
     <value>您的个人沙箱</value>
@@ -6034,20 +6034,20 @@ GenHub 将自定义命令行参数直接传递给游戏。例如，使用“-qui
 样本网格设置配置强调色，应用于编辑器标题和配置卡。保存旁边的骰子按钮会选择随机颜色。</value>
   </data>
   <data name="Info.Card.game-profile-settings.profile-launch.Title" xml:space="preserve">
-    <value>工作空间策略和启动参数</value>
+    <value>工作区策略和启动参数</value>
   </data>
   <data name="Info.Card.game-profile-settings.profile-launch.Content" xml:space="preserve">
     <value>配置如何构建其工作区并启动游戏。</value>
   </data>
   <data name="Info.Card.game-profile-settings.profile-launch.DetailedContent" xml:space="preserve">
-    <value>**工作空间策略：**
+    <value>**工作区策略：**
 常规页面的**高级**部分中的策略选择器选择配置工作区链接游戏文件的方式。当配置的游戏运行时，选择器被锁定。策略更改适用于下一个工作区构建。
 
 **命令行参数：**
 在同一**高级**部分中设置的额外参数会在启动时直接传递给游戏可执行文件，例如用于窗口模式的“-win”或用于跳过介绍视频的“-quickstart”。</value>
   </data>
   <data name="Info.Card.game-profile-settings.profile-launch.Action.NAV_INFO_workspaces" xml:space="preserve">
-    <value>工作空间如何运作</value>
+    <value>工作区如何运作</value>
   </data>
   <data name="Info.Card.game-profile-settings.profile-saving.Title" xml:space="preserve">
     <value>保存和窗口内存</value>
@@ -6238,7 +6238,7 @@ GenHub 简化了《命令与征服：将军》和《绝命时刻》的游戏、�
 
 **核心概念：**
 * **独立的配置：** 每个游戏配置都与您的基本游戏安装完全分离。
-* **零复制工作空间：** 文件系统链接允许 mod 运行，而无需在驱动器上复制千兆字节的文件。
+* **零复制工作区：** 文件系统链接允许 mod 运行，而无需在驱动器上复制千兆字节的文件。
 * **中央内容库：** 下载的模组、自定义地图和社区补丁存储一次并在任意数量的配置之间共享。
 * **社区集成：** 对 Generals Online、TheSuperHackers 现代引擎和官方 Steam 版本的本机支持。</value>
   </data>
@@ -6455,7 +6455,7 @@ GenHub 在启动播放之前解析二进制标头。它读取地图名称、游�
     <value>硬链接、符号链接、副本：深入探讨</value>
   </data>
   <data name="Info.Card.workspaces.magic-mirror.Content" xml:space="preserve">
-    <value>了解独立游戏工作空间的工作原理。</value>
+    <value>了解独立游戏工作区的工作原理。</value>
   </data>
   <data name="Info.Card.workspaces.magic-mirror.DetailedContent" xml:space="preserve">
     <value>**工作区如何工作：**
@@ -6529,7 +6529,7 @@ GenHub 在 **设置 -&gt; 游戏配置** 下支持四种文件链接策略：
   * *优点：* 跨外部驱动器、网络驱动器和受限环境的最大兼容性。</value>
   </data>
   <data name="Info.Card.workspaces.strategies.Title" xml:space="preserve">
-    <value>工作空间策略比较</value>
+    <value>工作区策略比较</value>
   </data>
   <data name="Info.Card.workspaces.troubleshooting.Content" xml:space="preserve">
     <value>解决常见权限和工作区构建错误。</value>
@@ -6542,7 +6542,7 @@ GenHub 在 **设置 -&gt; 游戏配置** 下支持四种文件链接策略：
   * 或者，当游戏和工作区使用相同的驱动器时，在 GenHub 设置中将默认工作区策略切换为 **HardLink**。
 * **跨驱动器链接和存储：**
   * 硬链接要求游戏文件和工作区位于同一驱动器卷上。跨不同的驱动器，**HardLink**使用符号链接；如果符号链接创建失败，则工作区准备失败。选择 **完整复制**。
-  * 为了保持工作空间快速且零空间，请将 CAS 池和工作空间目录放置在与游戏安装相同的驱动器上（**设置 -&gt; 数据目录**），或启用符号链接的开发者模式。
+  * 为了保持工作区快速且零空间，请将 CAS 池和工作区目录放置在与游戏安装相同的驱动器上（**设置 -&gt; 数据目录**），或启用符号链接的开发者模式。
 * **“文件正在使用”/锁定文件警告：**
   * 在切换配置或重建工作区之前，请确保“generals.exe”和“game.dat”的所有实例都已关闭。</value>
   </data>
@@ -9229,7 +9229,7 @@ GenHub 在 **设置 -&gt; 游戏配置** 下支持四种文件链接策略：
     <value>删除</value>
   </data>
   <data name="GameProfiles.ShareDialog.Title" xml:space="preserve">
-    <value>分享游戏资料</value>
+    <value>分享游戏配置</value>
   </data>
   <data name="GameProfiles.ShareDialog.Subtitle" xml:space="preserve">
     <value>将您的配置和自定义模组直接分发给朋友</value>
@@ -11269,7 +11269,7 @@ GenHub 在 **设置 -&gt; 游戏配置** 下支持四种文件链接策略：
     <value>例如模组、地图、补丁</value>
   </data>
   <data name="Tools.PublisherStudio.Profile.Title" xml:space="preserve">
-    <value>出版商简介</value>
+    <value>发布者资料</value>
   </data>
   <data name="Tools.PublisherStudio.Profile.Website" xml:space="preserve">
     <value>网站</value>
@@ -11761,7 +11761,7 @@ GenHub 在 **设置 -&gt; 游戏配置** 下支持四种文件链接策略：
     <value>管理此目录中的模组、地图、补丁和附加组件</value>
   </data>
   <data name="Tools.PublisherStudio.Studio.TabProfile" xml:space="preserve">
-    <value>出版商简介</value>
+    <value>发布者资料</value>
   </data>
   <data name="Tools.PublisherStudio.Studio.TabProfileTooltip" xml:space="preserve">
     <value>查看和编辑您的发布者身份和元数据</value>
@@ -12313,10 +12313,10 @@ GameFilesEdited/Data/INI/**/*.ini</value>
     <value>清理构建目录</value>
   </data>
   <data name="Tools.ModBuilder.Notification.CleanComplete.Title" xml:space="preserve">
-    <value>清洁完成</value>
+    <value>清理完成</value>
   </data>
   <data name="Tools.ModBuilder.Notification.CleanFailed.Title" xml:space="preserve">
-    <value>清洁失败</value>
+    <value>清理失败</value>
   </data>
   <data name="Tools.ModBuilder.Notification.ConfigEditor.Message" xml:space="preserve">
     <value>无法打开配置编辑器：{0}</value>
@@ -12418,7 +12418,7 @@ GameFilesEdited/Data/INI/**/*.ini</value>
     <value>清单创建已取消</value>
   </data>
   <data name="Tools.ModBuilder.Notification.ManifestCancelled.Title" xml:space="preserve">
-    <value>舱单取消</value>
+    <value>清单已取消</value>
   </data>
   <data name="Tools.ModBuilder.Notification.ManifestCreated.Message" xml:space="preserve">
     <value>已在 GenHub 中注册“{0}”的本地 ContentManifest。您现在可以在游戏配置中启用此 {1}。</value>
@@ -12623,7 +12623,7 @@ GameFilesEdited/Data/INI/**/*.ini</value>
     <value>4 个分辨率包（720p 至 4K）</value>
   </data>
   <data name="Tools.ModBuilder.ConfigEditor.TabManifests" xml:space="preserve">
-    <value>舱单</value>
+    <value>清单</value>
   </data>
   <data name="Tools.ModBuilder.ConfigEditor.ButtonAddManifest" xml:space="preserve">
     <value>添加清单</value>
@@ -12686,7 +12686,7 @@ GameFilesEdited/Data/INI/**/*.ini</value>
     <value>选择左侧的捆绑包清单或单击“添加清单”将包分组到库条目中。</value>
   </data>
   <data name="Tools.ModBuilder.View.ButtonManifests" xml:space="preserve">
-    <value>舱单</value>
+    <value>清单</value>
   </data>
   <data name="Tools.ModBuilder.View.TooltipManifests" xml:space="preserve">
     <value>定义对捆绑包进行分组的内容清单</value>
@@ -17201,13 +17201,13 @@ ID 遵循“version.publisherId.contentType.contentId”并支持前缀匹配，
     <value>无法启动“{0}”：{1}</value>
   </data>
   <data name="GameProfiles.Notification.LaunchingProfile.Title" xml:space="preserve">
-    <value>启动简介</value>
+    <value>正在启动配置</value>
   </data>
   <data name="GameProfiles.Notification.LaunchingProfile.Message" xml:space="preserve">
     <value>正在使用 {1} 工作区策略启动“{0}”...</value>
   </data>
   <data name="GameProfiles.Notification.WorkspaceStrategyChanged.Title" xml:space="preserve">
-    <value>工作空间策略已改变</value>
+    <value>工作区策略已改变</value>
   </data>
   <data name="GameProfiles.Notification.WorkspaceStrategyChanged.Message" xml:space="preserve">
     <value>“{0}”无法在此处使用 {1}，因为符号链接不可用。切换到硬链接。</value>
@@ -17882,7 +17882,7 @@ ID 遵循“version.publisherId.contentType.contentId”并支持前缀匹配，
     <value>删除失败</value>
   </data>
   <data name="Settings.Notification.DeleteAppDataFailed.Message" xml:space="preserve">
-    <value>无法删除所有应用程序数据：{0}</value>
+    <value>无法删除所有应用数据：{0}</value>
   </data>
   <data name="Settings.Notification.CollectCasStorageFailed.Message" xml:space="preserve">
     <value>收集CAS存储失败</value>
@@ -17909,7 +17909,7 @@ ID 遵循“version.publisherId.contentType.contentId”并支持前缀匹配，
     <value>已成功删除 {0} 个工作区。</value>
   </data>
   <data name="Settings.Notification.WorkspacesClean.Title" xml:space="preserve">
-    <value>工作空间干净</value>
+    <value>工作区已清理</value>
   </data>
   <data name="Settings.Notification.WorkspacesClean.Message" xml:space="preserve">
     <value>找不到要删除的工作区。</value>
@@ -18088,7 +18088,7 @@ ID 遵循“version.publisherId.contentType.contentId”并支持前缀匹配，
     <value>正在导入 {0}@{1}...</value>
   </data>
   <data name="Tools.ModBuilder.View.ManifestsHeader" xml:space="preserve">
-    <value>舱单</value>
+    <value>清单</value>
   </data>
   <data name="Tools.ModBuilder.View.TooltipEditManifests" xml:space="preserve">
     <value>在配置编辑器中编辑捆绑包清单</value>
@@ -18686,7 +18686,7 @@ ID 遵循“version.publisherId.contentType.contentId”并支持前缀匹配，
     <value>最后玩过</value>
   </data>
   <data name="GameProfiles.Library.UnknownGame" xml:space="preserve">
-    <value>游戏简介</value>
+    <value>游戏配置</value>
   </data>
   <data name="GameProfiles.Library.LoadError" xml:space="preserve">
     <value>无法加载配置。尝试重新打开游戏配置或重新启动 GenHub。</value>
